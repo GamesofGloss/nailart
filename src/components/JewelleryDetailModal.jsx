@@ -20,11 +20,11 @@ export const JewelleryDetailModal = ({
   wishlist = [],
   onToggleWishlist
 }) => {
-  if (!product) return null;
-
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [addedAnimation, setAddedAnimation] = useState(false);
+
+  if (!product) return null;
 
   const images = product.gallery && product.gallery.length > 0 ? product.gallery : [product.image];
   const isWishlisted = wishlist.includes(product.id || product.customId);

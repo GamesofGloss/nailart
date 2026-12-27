@@ -109,12 +109,17 @@ Could you please guide me? Thank you! 💅🏻`;
  */
 export const createCartCheckoutUrl = (cartItems, totalAmount) => {
   const itemsList = cartItems
-    .map(
-      (item, idx) =>
-        `${idx + 1}. *${item.name}* (Qty: ${item.quantity || 1})
-   • Shape: ${item.selectedShape || item.shape} | Length: ${item.selectedLength || item.defaultLength} | Size: ${item.selectedSize || "M"}
-   • Price: ₹${item.price * (item.quantity || 1)}`
-    )
+    .map((item, idx) => {
+      const qty = Number(item.quantity) || 1;
+      const lineTotal = (Number(item.price) || 0) * qty;
+      const details =
+        item.type === "jewellery" || (!item.selectedShape && !item.shape)
+          ? `Category: ${item.category || "Jewellery"} | Material: ${item.material || "Free Size"}`
+          : `Shape: ${item.selectedShape || item.shape || "Almond"} | Length: ${item.selectedLength || item.defaultLength || "Medium"} | Size: ${item.selectedSize || "M"}`;
+      return `${idx + 1}. *${item.name}* (Qty: ${qty})
+   • ${details}
+   • Price: ₹${lineTotal}`;
+    })
     .join("\n\n");
 
   const message = `Hi Games of Gloss! 🛍️💅🏻

@@ -6,6 +6,7 @@ import { ProductCard } from "./ProductCard.jsx";
 export const BestsellersSection = ({
   products = PRODUCTS,
   onQuickView,
+  onAddToCart,
   wishlist = [],
   onToggleWishlist,
   onExploreShop,
@@ -123,6 +124,7 @@ export const BestsellersSection = ({
               key={product.id}
               product={product}
               onQuickView={onQuickView}
+              onAddToCart={onAddToCart}
               isWishlisted={wishlist.includes(product.id)}
               onToggleWishlist={onToggleWishlist}
             />

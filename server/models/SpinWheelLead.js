@@ -49,9 +49,8 @@ const SpinWheelLeadSchema = new mongoose.Schema(
   }
 );
 
-// Indexes for fast searching and sorting
+// Indexes for fast searching and sorting (email already has unique index on field)
 SpinWheelLeadSchema.index({ createdAt: -1 });
-SpinWheelLeadSchema.index({ email: 1 });
 SpinWheelLeadSchema.index({ phoneNumber: 1 });
 
 const SpinWheelLead =

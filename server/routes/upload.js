@@ -25,7 +25,17 @@ const upload = multer({
  * Upload single or multiple images to ImageKit
  * POST /api/upload
  */
-router.post("/", requireAdmin, upload.array("images", 8), async (req, res) => {
+router.post("/", requireAdmin, (req, res, next) => {
+  upload.array("images", 8)(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message || "Invalid image upload."
+      });
+    }
+    next();
+  });
+}, async (req, res) => {
   try {
     if (!imagekit) {
       return res.status(500).json({

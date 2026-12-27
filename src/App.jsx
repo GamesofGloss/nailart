@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Navbar } from "./components/Navbar.jsx";
 import { HeroSection } from "./components/HeroSection.jsx";
 import { FeaturedCollections } from "./components/FeaturedCollections.jsx";
@@ -84,7 +84,8 @@ export function App() {
   const [cart, setCart] = useState(() => {
     try {
       const saved = localStorage.getItem("gog_cart");
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -102,6 +103,7 @@ export function App() {
 
   // Toast feedback
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
   // Scroll to Top visibility
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -164,42 +166,76 @@ export function App() {
   }, []);
 
   const showToast = (message) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToast(message);
-    setTimeout(() => setToast(null), 3000);
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Cart Handlers
   const handleAddToCart = (productWithCustomizations) => {
+    if (!productWithCustomizations) return;
+
+    const itemId =
+      productWithCustomizations.id ||
+      productWithCustomizations.customId ||
+      productWithCustomizations._id;
+    const addedQty = Math.max(1, Number(productWithCustomizations.quantity) || 1);
+    const isJewellery = productWithCustomizations.type === "jewellery";
+    const normalizedItem = {
+      ...productWithCustomizations,
+      id: itemId,
+      price: Number(productWithCustomizations.price) || 0,
+      type: isJewellery ? "jewellery" : "nails",
+      quantity: addedQty
+    };
+
     setCart((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.id === productWithCustomizations.id &&
-          item.selectedShape === productWithCustomizations.selectedShape &&
-          item.selectedLength === productWithCustomizations.selectedLength &&
-          item.selectedSize === productWithCustomizations.selectedSize
-      );
+      const existingIndex = prev.findIndex((item) => {
+        const prevId = item.id || item.customId || item._id;
+        if (prevId !== itemId) return false;
+        if (isJewellery || item.type === "jewellery") {
+          return (item.type === "jewellery") === isJewellery;
+        }
+        return (
+          item.selectedShape === normalizedItem.selectedShape &&
+          item.selectedLength === normalizedItem.selectedLength &&
+          item.selectedSize === normalizedItem.selectedSize
+        );
+      });
 
       if (existingIndex >= 0) {
-        const updated = [...prev];
-        updated[existingIndex].quantity = (updated[existingIndex].quantity || 1) + 1;
-        return updated;
-      } else {
-        return [...prev, productWithCustomizations];
+        return prev.map((item, idx) =>
+          idx === existingIndex
+            ? { ...item, quantity: (Number(item.quantity) || 1) + addedQty }
+            : item
+        );
       }
+      return [...prev, normalizedItem];
     });
 
-    showToast(`Added ${productWithCustomizations.name} to your Shopping Bag! 🛍️`);
+    showToast(`Added ${normalizedItem.name} to your Shopping Bag! 🛍️`);
   };
 
   const handleUpdateCartQuantity = (index, newQty) => {
     if (newQty <= 0) {
       handleRemoveCartItem(index);
     } else {
-      setCart((prev) => {
-        const updated = [...prev];
-        updated[index].quantity = newQty;
-        return updated;
-      });
+      setCart((prev) =>
+        prev.map((item, idx) =>
+          idx === index ? { ...item, quantity: newQty } : item
+        )
+      );
     }
   };
 
@@ -239,7 +275,10 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-[#FFF9F5] text-[#242124] selection:bg-[#F3B6CB] selection:text-[#64263C]">
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#64263C] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs font-semibold animate-fade-in border border-pink-300">
+        <div
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-70 bg-[#64263C] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs font-semibold animate-fade-in border border-pink-300"
+          style={{ zIndex: 9999 }}
+        >
           <Sparkles className="w-4 h-4 text-[#D6B477]" />
           <span>{toast}</span>
         </div>
@@ -278,6 +317,7 @@ export function App() {
             <BestsellersSection
               products={products}
               onQuickView={(prod) => setQuickViewProduct(prod)}
+              onAddToCart={handleAddToCart}
               wishlist={wishlist}
               onToggleWishlist={handleToggleWishlist}
               onExploreShop={() => {
@@ -305,6 +345,7 @@ export function App() {
             products={products}
             initialCollectionFilter={shopCategoryFilter}
             onQuickView={(prod) => setQuickViewProduct(prod)}
+            onAddToCart={handleAddToCart}
             wishlist={wishlist}
             onToggleWishlist={handleToggleWishlist}
             onOpenQuiz={() => setQuizModalOpen(true)}
@@ -401,6 +442,10 @@ export function App() {
           product={quickViewProduct}
           onClose={() => setQuickViewProduct(null)}
           onAddToCart={handleAddToCart}
+          onOpenCart={() => {
+            setQuickViewProduct(null);
+            setCartDrawerOpen(true);
+          }}
           onOpenSizing={() => {
             setQuickViewProduct(null);
             setSizingModalOpen(true);

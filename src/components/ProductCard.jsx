@@ -1,19 +1,42 @@
-import React from "react";
-import { MessageCircle, Eye, Star, Heart, Sparkles } from "lucide-react";
+import React, { useState } from "react";
+import { MessageCircle, Eye, Star, Heart, ShoppingBag, Check } from "lucide-react";
 import { createProductOrderUrl } from "../utils/whatsapp.js";
 
 export const ProductCard = ({
   product,
   onQuickView,
+  onAddToCart,
   isWishlisted = false,
   onToggleWishlist
 }) => {
+  const [addedAnimation, setAddedAnimation] = useState(false);
+
+  const defaultShape = product.shape || product.availableShapes?.[0] || "Almond";
+  const defaultLength = product.defaultLength || product.availableLengths?.[0] || "Medium";
+  const defaultSize = product.defaultSize || "M";
+
   const directWhatsAppUrl = createProductOrderUrl({
     product,
-    selectedShape: product.shape,
-    selectedLength: product.defaultLength,
-    selectedSize: "M"
+    selectedShape: defaultShape,
+    selectedLength: defaultLength,
+    selectedSize: defaultSize
   });
+
+  const handleQuickAdd = (e) => {
+    e.stopPropagation();
+    if (!onAddToCart) return;
+    onAddToCart({
+      ...product,
+      id: product.id || product.customId || product._id,
+      type: "nails",
+      selectedShape: defaultShape,
+      selectedLength: defaultLength,
+      selectedSize: defaultSize,
+      quantity: 1
+    });
+    setAddedAnimation(true);
+    setTimeout(() => setAddedAnimation(false), 1800);
+  };
 
   return (
     <div className="glass-card group flex flex-col justify-between overflow-hidden rounded-2xl bg-white border border-pink-100 hover:border-pink-300 transition-all duration-300 hover:shadow-xl">
@@ -98,25 +121,52 @@ export const ProductCard = ({
             </span>
           </div>
 
-          {/* Buttons: View Details & Order on WhatsApp */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => onQuickView && onQuickView(product)}
-              className="w-full py-2.5 px-3 rounded-full border border-pink-200 hover:border-[#64263C] text-[#64263C] text-xs font-bold hover:bg-pink-50 transition-all flex items-center justify-center gap-1.5"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>View Details</span>
-            </button>
+          {/* Buttons: Add to Shopping Bag, View Details & Order on WhatsApp */}
+          <div className="space-y-2">
+            {onAddToCart && (
+              <button
+                type="button"
+                onClick={handleQuickAdd}
+                className="w-full py-2.5 px-4 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                style={{
+                  backgroundColor: addedAnimation ? "#059669" : "#64263C",
+                  color: "#FFFFFF"
+                }}
+              >
+                {addedAnimation ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Added to Shopping Bag!</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#D6B477]" />
+                    <span>Add to Shopping Bag</span>
+                  </>
+                )}
+              </button>
+            )}
 
-            <a
-              href={directWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-whatsapp w-full text-xs font-bold py-2.5 px-3 shadow-sm flex items-center justify-center gap-1.5 text-center"
-            >
-              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Order on WhatsApp</span>
-            </a>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => onQuickView && onQuickView(product)}
+                className="w-full py-2.5 px-3 rounded-full border border-pink-200 hover:border-[#64263C] text-[#64263C] text-xs font-bold hover:bg-pink-50 transition-all flex items-center justify-center gap-1.5"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>View Details</span>
+              </button>
+
+              <a
+                href={directWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-whatsapp w-full text-xs font-bold py-2.5 px-3 shadow-sm flex items-center justify-center gap-1.5 text-center"
+              >
+                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Order on WhatsApp</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { ProductCard } from "./ProductCard.jsx";
 export const ShopPage = ({
   products = PRODUCTS,
   onQuickView,
+  onAddToCart,
   initialCollectionFilter = null,
   wishlist = [],
   onToggleWishlist,
@@ -434,7 +435,7 @@ export const ShopPage = ({
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   <button
                     onClick={() => {
-                      setSelectedCollection("All");
+                      setSelectedAesthetic("All");
                       setSelectedShape("All");
                       setSelectedLength("All");
                       setSearchQuery("");
@@ -460,6 +461,7 @@ export const ShopPage = ({
                     key={product.id}
                     product={product}
                     onQuickView={onQuickView}
+                    onAddToCart={onAddToCart}
                     isWishlisted={wishlist.includes(product.id)}
                     onToggleWishlist={onToggleWishlist}
                   />

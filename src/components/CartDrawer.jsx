@@ -14,7 +14,8 @@ export const CartDrawer = ({
 }) => {
   if (!isOpen) return null;
 
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * (item.quantity || 1), 0);
+  const totalQuantity = cartItems.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
+  const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
   const freeShippingThreshold = BRAND_CONFIG.freeShippingThreshold;
   const progressPercent = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
   const amountNeeded = freeShippingThreshold - subtotal;
@@ -22,15 +23,21 @@ export const CartDrawer = ({
   const whatsAppCheckoutUrl = createCartCheckoutUrl(cartItems, subtotal);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm animate-fade-in flex justify-end">
-      <div className="w-full max-w-md bg-[#FFF9F5] h-full shadow-2xl border-l border-pink-200 flex flex-col justify-between animate-slide-left">
+    <div
+      className="fixed inset-0 z-70 overflow-hidden bg-black/60 backdrop-blur-sm animate-fade-in flex justify-end"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-[#FFF9F5] h-full shadow-2xl border-l border-pink-200 flex flex-col justify-between animate-slide-left"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="p-5 border-b border-pink-200 flex items-center justify-between bg-white/80">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-[#64263C]" />
             <h3 className="font-serif font-bold text-lg text-[#64263C]">Your Shopping Bag</h3>
             <span className="px-2 py-0.5 rounded-full bg-pink-100 text-[#64263C] text-xs font-bold">
-              {cartItems.length}
+              {totalQuantity}
             </span>
           </div>
 
@@ -116,7 +123,7 @@ export const CartDrawer = ({
 
                   <div className="flex items-center justify-between">
                     <span className="font-extrabold text-sm text-[#64263C]">
-                      ₹{item.price * (item.quantity || 1)}
+                      ₹{(Number(item.price) || 0) * (Number(item.quantity) || 1)}
                     </span>
 
                     {/* Quantity controls */}

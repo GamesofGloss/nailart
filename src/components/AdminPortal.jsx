@@ -81,6 +81,7 @@ export const AdminPortal = ({
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [previewTab, setPreviewTab] = useState("form"); // 'form' | 'preview'
   const [isUploadingToImageKit, setIsUploadingToImageKit] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [isSavingToDb, setIsSavingToDb] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -102,10 +103,8 @@ export const AdminPortal = ({
     shortDescription: "",
     longDescription:
       "For the girl who believes more is more. Coquette Affair features a crisp white micro-french on sheer baby blush, adorned with oversized 3D pearl ribbon charms and curved Swarovski crystal arches. Unapologetically feminine and dreamlike.",
-    image: "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg",
-    gallery: [
-      "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg"
-    ],
+    image: "",
+    gallery: [],
     finish: "Pearlescent Sheen",
     colors: ["Blush pink and baby pink"],
     occasions: ["Date night", "Party or vacation"],
@@ -181,6 +180,8 @@ export const AdminPortal = ({
   const handleOpenAdd = () => {
     setEditingProduct(null);
     setFormData(defaultFormData);
+    setCustomImageUrl("");
+    setUploadError("");
     setPreviewTab("form");
     setModalOpen(true);
   };
@@ -191,8 +192,15 @@ export const AdminPortal = ({
     setFormData({
       ...defaultFormData,
       ...product,
-      gallery: product.gallery?.length ? product.gallery : [product.image || "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg"]
+      image: product.image || product.gallery?.[0] || "",
+      gallery: product.gallery?.length
+        ? product.gallery
+        : product.image
+        ? [product.image]
+        : []
     });
+    setCustomImageUrl("");
+    setUploadError("");
     setPreviewTab("form");
     setModalOpen(true);
   };
@@ -202,6 +210,7 @@ export const AdminPortal = ({
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
+    setUploadError("");
     setIsUploadingToImageKit(true);
     notify(`Uploading ${files.length} photo(s) to ImageKit CDN... 📸`, "info");
 
@@ -210,19 +219,31 @@ export const AdminPortal = ({
 
       if (uploadedUrls.length > 0) {
         setFormData((prev) => {
-          const newGallery = [...prev.gallery, ...uploadedUrls];
+          const isPlaceholder =
+            !prev.image ||
+            prev.image.includes("/gamesofgloss/products/coquette_nail.jpg");
+          const cleanedGallery = prev.gallery.filter(
+            (url) => !url.includes("/gamesofgloss/products/coquette_nail.jpg")
+          );
+          const newGallery = [...cleanedGallery, ...uploadedUrls];
           return {
             ...prev,
             gallery: newGallery,
-            image: prev.image || uploadedUrls[0]
+            image: isPlaceholder ? uploadedUrls[0] : prev.image
           };
         });
 
         notify(`Uploaded ${uploadedUrls.length} photo(s) to ImageKit successfully! ✨`);
+      } else {
+        const msg = "ImageKit did not return an image URL. Please try again.";
+        setUploadError(msg);
+        notify(msg, "error");
       }
     } catch (err) {
       console.error("ImageKit upload error:", err);
-      notify(err.message || "Failed to upload to ImageKit. Please try again.", "error");
+      const msg = err.message || "Failed to upload to ImageKit. Please try again.";
+      setUploadError(msg);
+      notify(msg, "error");
     } finally {
       setIsUploadingToImageKit(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -231,13 +252,21 @@ export const AdminPortal = ({
 
   // Add Image via Direct URL
   const handleAddImageUrl = () => {
-    if (!customImageUrl.trim()) return;
+    const trimmed = customImageUrl.trim();
+    if (!trimmed) return;
+    setUploadError("");
     setFormData((prev) => {
-      const newGallery = [...prev.gallery, customImageUrl.trim()];
+      const isPlaceholder =
+        !prev.image ||
+        prev.image.includes("/gamesofgloss/products/coquette_nail.jpg");
+      const cleanedGallery = prev.gallery.filter(
+        (url) => !url.includes("/gamesofgloss/products/coquette_nail.jpg")
+      );
+      const newGallery = [...cleanedGallery, trimmed];
       return {
         ...prev,
         gallery: newGallery,
-        image: prev.image || customImageUrl.trim()
+        image: isPlaceholder ? trimmed : prev.image
       };
     });
     setCustomImageUrl("");
@@ -250,7 +279,7 @@ export const AdminPortal = ({
       const updatedGallery = prev.gallery.filter((_, idx) => idx !== indexToRemove);
       const newCover =
         prev.image === prev.gallery[indexToRemove]
-          ? updatedGallery[0] || "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg"
+          ? updatedGallery[0] || ""
           : prev.image;
       return {
         ...prev,
@@ -343,6 +372,13 @@ export const AdminPortal = ({
       notify("Please enter a valid price", "error");
       return;
     }
+    const coverImage = formData.image || formData.gallery[0] || "";
+    if (!coverImage) {
+      const msg = "Please upload at least one nail photo or add an image URL before saving.";
+      setUploadError(msg);
+      notify(msg, "error");
+      return;
+    }
 
     setIsSavingToDb(true);
     notify("Saving product to MongoDB Atlas... 🍃", "info");
@@ -353,7 +389,8 @@ export const AdminPortal = ({
       originalPrice: formData.originalPrice ? Number(formData.originalPrice) : null,
       rating: Number(formData.rating) || 5.0,
       reviewCount: Number(formData.reviewCount) || 1,
-      image: formData.image || formData.gallery[0] || "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg",
+      image: coverImage,
+      gallery: formData.gallery.length ? formData.gallery : [coverImage],
       shortDescription:
         formData.shortDescription.trim() ||
         formData.longDescription.slice(0, 85) + "..."
@@ -580,13 +617,14 @@ export const AdminPortal = ({
         {/* Floating Notification (Anchored at bottom-right so it never covers buttons) */}
         {notification && (
           <div
-            className={`fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold border animate-fade-in ${
+            className={`fixed bottom-6 right-6 z-70 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold border animate-fade-in ${
               notification.type === "error"
                 ? "bg-rose-900 text-white border-rose-700"
                 : notification.type === "info"
                 ? "bg-[#64263C] text-white border-pink-300"
                 : "bg-emerald-900 text-white border-emerald-700"
             }`}
+            style={{ zIndex: 9999 }}
           >
             <Sparkles className="w-4 h-4 text-[#D6B477]" />
             <span>{notification.msg}</span>
@@ -1468,6 +1506,14 @@ export const AdminPortal = ({
                       </div>
                     </div>
 
+                    {/* Inline Upload Error Alert */}
+                    {uploadError && (
+                      <div className="p-3 rounded-2xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                        <span>{uploadError}</span>
+                      </div>
+                    )}
+
                     {/* Thumbnail Gallery & Cover Selector */}
                     {formData.gallery.length > 0 && (
                       <div className="pt-2">
@@ -1499,19 +1545,17 @@ export const AdminPortal = ({
                               )}
 
                               {/* Delete button */}
-                              {formData.gallery.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleRemovePhoto(idx);
-                                  }}
-                                  className="absolute top-1 right-1 p-1 rounded-full bg-black/70 hover:bg-rose-600 text-white transition-colors"
-                                  title="Remove photo"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRemovePhoto(idx);
+                                }}
+                                className="absolute top-1 right-1 p-1 rounded-full bg-black/70 hover:bg-rose-600 text-white transition-colors"
+                                title="Remove photo"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
                             </div>
                           ))}
                         </div>

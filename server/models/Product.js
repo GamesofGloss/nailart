@@ -117,6 +117,7 @@ const ProductSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    suppressReservedKeysWarning: true,
     toJSON: {
       virtuals: true,
       transform: function (doc, ret) {

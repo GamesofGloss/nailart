@@ -140,9 +140,21 @@ export const uploadImagesToImageKit = async (files) => {
     body: formData
   });
 
-  const data = await res.json();
-  if (!res.ok || !data.success) {
-    throw new Error(data.message || "Failed to upload image(s) to ImageKit");
+  let data = null;
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    data = await res.json();
+  } else {
+    const text = await res.text();
+    throw new Error(
+      res.status === 401
+        ? "Admin session expired. Please log out and log in again."
+        : `Upload failed (HTTP ${res.status}): ${text.slice(0, 120) || "Unexpected server response"}`
+    );
+  }
+
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.message || "Failed to upload image(s) to ImageKit");
   }
 
   return data.urls || [];
