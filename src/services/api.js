@@ -88,6 +88,41 @@ export const adminLogin = async (username, password) => {
 };
 
 /**
+ * Admin: Change Password (hashed & updated in MongoDB)
+ * PUT /api/admin/change-password
+ */
+export const changeAdminPassword = async ({
+  currentPassword,
+  newPassword,
+  confirmPassword
+}) => {
+  const res = await fetch(`${API_BASE}/api/admin/change-password`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders()
+    },
+    body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+  });
+
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    throw new Error(
+      res.status === 401
+        ? "Admin session expired. Please log out and log in again."
+        : `Failed to change password (HTTP ${res.status})`
+    );
+  }
+
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || "Failed to update password");
+  }
+
+  return data;
+};
+
+/**
  * Admin Logout
  */
 export const adminLogout = async () => {
@@ -529,5 +564,53 @@ export const seedJewelleryInDb = async (force = false) => {
   }
 
   return data;
+};
+
+// ============================================================================
+// SITE SETTINGS (HOMEPAGE FEATURED SET & COLLECTION COVERS) API
+// ============================================================================
+
+/**
+ * Public: Fetch homepage featured set and collection covers
+ * GET /api/settings
+ */
+export const fetchSiteSettings = async () => {
+  const res = await fetch(`${API_BASE}/api/settings`);
+  if (!res.ok) {
+    throw new Error("Failed to fetch site settings");
+  }
+  const data = await res.json();
+  return data.settings || null;
+};
+
+/**
+ * Admin: Save homepage featured set and collection covers
+ * PUT /api/admin/settings
+ */
+export const updateSiteSettings = async (settings) => {
+  const res = await fetch(`${API_BASE}/api/admin/settings`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders()
+    },
+    body: JSON.stringify(settings)
+  });
+
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    throw new Error(
+      res.status === 401
+        ? "Admin session expired. Please log out and log in again."
+        : `Failed to save settings (HTTP ${res.status})`
+    );
+  }
+
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || "Failed to save homepage settings");
+  }
+
+  return data.settings;
 };
 

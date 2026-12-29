@@ -2,7 +2,11 @@ import React from "react";
 import { Sparkles, ArrowRight, ShieldCheck, Heart, Star, CheckCircle } from "lucide-react";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 
-export const HeroSection = ({ onOpenQuiz, onExploreShop }) => {
+export const HeroSection = ({ onOpenQuiz, onExploreShop, featuredSet }) => {
+  const featuredImage = featuredSet?.image || "/images/hero_nail.jpg";
+  const featuredLabel = featuredSet?.label || "Featured Signature Set";
+  const featuredTitle = featuredSet?.title || "Glazed Goddess Almond";
+
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#F8DCE5]/70 via-[#FFF9F5] to-[#FFF9F5] pt-8 pb-16 sm:pt-14 sm:pb-24">
       {/* Subtle Floating Sparkle Accents */}
@@ -78,18 +82,18 @@ export const HeroSection = ({ onOpenQuiz, onExploreShop }) => {
               {/* Rounded Editorial Frame */}
               <div className="relative rounded-[36px] overflow-hidden shadow-2xl border-4 border-white aspect-[4/5] bg-pink-100">
                 <img
-                  src="/images/hero_nail.jpg"
-                  alt="Games of Gloss signature glazed almond press-on nails"
+                  src={featuredImage}
+                  alt={featuredTitle}
                   className="w-full h-full object-cover transform hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
                 
                 <div className="absolute bottom-5 left-5 right-5 text-white">
                   <span className="text-[10px] uppercase font-bold tracking-widest text-[#D6B477] block">
-                    Featured Signature Set
+                    {featuredLabel}
                   </span>
                   <div className="font-serif font-bold text-xl sm:text-2xl drop-shadow-sm">
-                    Glazed Goddess Almond
+                    {featuredTitle}
                   </div>
                 </div>
               </div>

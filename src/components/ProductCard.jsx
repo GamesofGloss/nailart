@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MessageCircle, Eye, Star, Heart, ShoppingBag, Check } from "lucide-react";
+import { MessageCircle, Eye, Heart, ShoppingBag, Check } from "lucide-react";
 import { createProductOrderUrl } from "../utils/whatsapp.js";
 
 export const ProductCard = ({
@@ -75,14 +75,10 @@ export const ProductCard = ({
           <Heart className={`w-4 h-4 ${isWishlisted ? "fill-current" : ""}`} />
         </button>
 
-        {/* Shape & Length Pills Overlay */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+        {/* Shape & Length Pill Overlay */}
+        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-start pointer-events-none">
           <span className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md text-[#64263C] text-[11px] font-bold shadow-sm">
             {product.shape} • {product.defaultLength}
-          </span>
-          <span className="px-2 py-0.5 rounded-full bg-black/60 text-[#D6B477] text-[10px] font-bold backdrop-blur-md flex items-center gap-1">
-            <Star className="w-3 h-3 fill-current text-[#D6B477]" />
-            {product.rating} ({product.reviewCount})
           </span>
         </div>
       </div>
@@ -105,7 +101,7 @@ export const ProductCard = ({
 
           {/* Short Description */}
           <p className="text-xs text-[#5A5255] line-clamp-2 mb-3 leading-relaxed">
-            {product.shortDescription}
+            {product.shortDescription || product.longDescription}
           </p>
         </div>
 

@@ -141,16 +141,11 @@ export const ProductDetailModal = ({
             {/* Right: Product Details & Customization Options */}
             <div className="flex flex-col justify-between">
               <div>
-                {/* Collection & Rating */}
+                {/* Collection */}
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase tracking-widest text-[#D6B477]">
                     {product.collection}
                   </span>
-                  <div className="flex items-center gap-1 text-xs font-bold text-[#64263C]">
-                    <Star className="w-3.5 h-3.5 fill-current text-[#D6B477]" />
-                    <span>{product.rating}</span>
-                    <span className="text-gray-400">({product.reviewCount} verified reviews)</span>
-                  </div>
                 </div>
 
                 {/* Title */}
@@ -173,7 +168,7 @@ export const ProductDetailModal = ({
 
                 {/* Description */}
                 <p className="text-xs sm:text-sm text-[#5A5255] leading-relaxed mb-6">
-                  {product.longDescription}
+                  {product.longDescription || product.shortDescription}
                 </p>
 
                 {/* 1. Shape Selection */}

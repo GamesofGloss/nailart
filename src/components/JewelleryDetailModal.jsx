@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   Truck,
   RotateCcw,
-  Star,
   Check,
   Heart,
   Gem,
@@ -123,16 +122,11 @@ export const JewelleryDetailModal = ({
           {/* Right Column: Details & Purchasing */}
           <div className="p-6 sm:p-8 flex flex-col justify-between space-y-6">
             <div>
-              {/* Category & Rating */}
+              {/* Category */}
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#D6B477]">
                   {product.category}
                 </span>
-                <div className="flex items-center gap-1 text-xs text-[#242124] font-semibold bg-pink-100/70 px-2.5 py-0.5 rounded-full">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span>{product.rating || 5.0}</span>
-                  <span className="text-[#8E8688]">({product.reviewCount || 24})</span>
-                </div>
               </div>
 
               {/* Title */}

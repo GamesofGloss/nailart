@@ -21,6 +21,7 @@ import { SpinLauncherBadge } from "./components/SpinLauncherBadge.jsx";
 import { JewelleryPage } from "./components/JewelleryPage.jsx";
 import { JewelleryDetailModal } from "./components/JewelleryDetailModal.jsx";
 import { getStoredProducts, subscribeProducts, syncProductsWithDb } from "./data/productStore.js";
+import { fetchSiteSettings } from "./services/api.js";
 import { Sparkles, X, CheckCircle, Heart, ArrowUp } from "lucide-react";
 
 export function App() {
@@ -40,6 +41,16 @@ export function App() {
 
   // Dynamic Product Catalog State
   const [products, setProducts] = useState(() => getStoredProducts());
+
+  // Homepage Site Settings (Featured Set + Collection Covers)
+  const [siteSettings, setSiteSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem("gog_site_settings");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
 
   // Modals & Drawers
   const [quizModalOpen, setQuizModalOpen] = useState(false);
@@ -143,7 +154,31 @@ export function App() {
       .catch((err) => {
         console.warn("MongoDB initial sync notice:", err.message);
       });
+
+    fetchSiteSettings()
+      .then((settings) => {
+        if (settings) {
+          setSiteSettings(settings);
+          try {
+            localStorage.setItem("gog_site_settings", JSON.stringify(settings));
+          } catch {
+            // Ignore storage errors
+          }
+        }
+      })
+      .catch((err) => {
+        console.warn("Site settings sync notice:", err.message);
+      });
   }, []);
+
+  const handleUpdateSiteSettings = (nextSettings) => {
+    setSiteSettings(nextSettings);
+    try {
+      localStorage.setItem("gog_site_settings", JSON.stringify(nextSettings));
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   // Subscribe to dynamic product store updates
   useEffect(() => {
@@ -300,6 +335,7 @@ export function App() {
           <>
             {/* 1. Hero Section */}
             <HeroSection
+              featuredSet={siteSettings?.featuredSet}
               onOpenQuiz={() => setQuizModalOpen(true)}
               onExploreShop={() => {
                 setActiveTab("shop");
@@ -309,6 +345,7 @@ export function App() {
 
             {/* 2. Featured Collections (6 Aesthetic Worlds) */}
             <FeaturedCollections
+              collectionCovers={siteSettings?.collectionCovers}
               onSelectCollection={handleSelectCollection}
               onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
             />
@@ -374,6 +411,8 @@ export function App() {
         {activeTab === "admin" && (
           <AdminPortal
             products={products}
+            siteSettings={siteSettings}
+            onUpdateSiteSettings={handleUpdateSiteSettings}
             onRefreshProducts={() => setProducts(getStoredProducts())}
             onViewProductInStore={(prod) => setQuickViewProduct(prod)}
             onSwitchToShop={() => {

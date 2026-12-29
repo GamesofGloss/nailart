@@ -7,6 +7,7 @@ import productRoutes from "./routes/products.js";
 import uploadRoutes from "./routes/upload.js";
 import spinLeadRoutes from "./routes/spinLeads.js";
 import jewelleryRoutes from "./routes/jewellery.js";
+import settingsRoutes from "./routes/settings.js";
 import Product from "./models/Product.js";
 import JewelleryProduct from "./models/JewelleryProduct.js";
 import { DEFAULT_JEWELLERY_PRODUCTS } from "./data/defaultJewellery.js";
@@ -29,6 +30,8 @@ app.use("/api/spin-leads", spinLeadRoutes);
 app.use("/api/admin/spin-leads", spinLeadRoutes);
 app.use("/api/jewellery", jewelleryRoutes);
 app.use("/api/admin/jewellery", jewelleryRoutes);
+app.use("/api/settings", settingsRoutes);
+app.use("/api/admin/settings", settingsRoutes);
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {

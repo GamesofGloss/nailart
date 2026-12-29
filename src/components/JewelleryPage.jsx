@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   Eye,
   Heart,
-  Star,
   Check,
   RotateCw,
   Gem,
@@ -221,7 +220,6 @@ export const JewelleryPage = ({
                 <option value="featured">Featured Picks</option>
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
-                <option value="rating">Highest Rated</option>
               </select>
             </div>
           </div>
@@ -325,15 +323,11 @@ export const JewelleryPage = ({
 
                     {/* Card Content */}
                     <div className="p-4 sm:p-5">
-                      {/* Category and Rating */}
+                      {/* Category */}
                       <div className="flex items-center justify-between gap-1 mb-1.5">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#D6B477]">
                           {item.category}
                         </span>
-                        <div className="flex items-center gap-1 text-[11px] text-[#242124] font-semibold">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          <span>{item.rating || 5.0}</span>
-                        </div>
                       </div>
 
                       {/* Title */}

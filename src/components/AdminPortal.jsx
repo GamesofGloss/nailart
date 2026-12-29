@@ -16,7 +16,6 @@ import {
   UploadCloud,
   Layers,
   Tag,
-  Star,
   Ruler,
   ShoppingBag,
   MessageCircle,
@@ -54,9 +53,13 @@ import {
 } from "../services/api.js";
 import { AdminSpinLeads } from "./admin/AdminSpinLeads.jsx";
 import { AdminJewelleryManager } from "./admin/AdminJewelleryManager.jsx";
+import { AdminHomepageManager } from "./admin/AdminHomepageManager.jsx";
+import { AdminChangePasswordModal } from "./admin/AdminChangePasswordModal.jsx";
 
 export const AdminPortal = ({
   products = [],
+  siteSettings = null,
+  onUpdateSiteSettings,
   onRefreshProducts,
   onViewProductInStore,
   onSwitchToShop
@@ -73,6 +76,7 @@ export const AdminPortal = ({
 
   // UI States
   const [modalOpen, setModalOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [activeTab, setActiveTab] = useState("all"); // 'all' | 'active' | 'draft'
   const [searchQuery, setSearchQuery] = useState("");
@@ -101,8 +105,7 @@ export const AdminPortal = ({
     defaultSize: "M",
     availableSizes: ["XS", "S", "M", "L", "Custom"],
     shortDescription: "",
-    longDescription:
-      "For the girl who believes more is more. Coquette Affair features a crisp white micro-french on sheer baby blush, adorned with oversized 3D pearl ribbon charms and curved Swarovski crystal arches. Unapologetically feminine and dreamlike.",
+    longDescription: "",
     image: "",
     gallery: [],
     finish: "Pearlescent Sheen",
@@ -383,6 +386,12 @@ export const AdminPortal = ({
     setIsSavingToDb(true);
     notify("Saving product to MongoDB Atlas... 🍃", "info");
 
+    const trimmedLong = (formData.longDescription || "").trim();
+    const trimmedShort = (formData.shortDescription || "").trim();
+    const derivedShort =
+      trimmedShort ||
+      (trimmedLong.length > 90 ? `${trimmedLong.slice(0, 90).trim()}...` : trimmedLong);
+
     const payload = {
       ...formData,
       price: Number(formData.price),
@@ -391,9 +400,8 @@ export const AdminPortal = ({
       reviewCount: Number(formData.reviewCount) || 1,
       image: coverImage,
       gallery: formData.gallery.length ? formData.gallery : [coverImage],
-      shortDescription:
-        formData.shortDescription.trim() ||
-        formData.longDescription.slice(0, 85) + "..."
+      longDescription: trimmedLong,
+      shortDescription: derivedShort
     };
 
     try {
@@ -693,15 +701,51 @@ export const AdminPortal = ({
                 Live DB
               </span>
             </button>
+
+            <button
+              onClick={() => setAdminSection("homepage")}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
+                adminSection === "homepage"
+                  ? "bg-[#64263C] text-white shadow-md scale-102"
+                  : "bg-[#FFF9F5] text-[#5A5255] border border-pink-200 hover:bg-pink-100"
+              }`}
+            >
+              <span>✨ Homepage</span>
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  adminSection === "homepage"
+                    ? "bg-white/20 text-[#D6B477]"
+                    : "bg-pink-100 text-[#64263C]"
+                }`}
+              >
+                Featured Set
+              </span>
+            </button>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="text-xs font-bold text-rose-700 hover:text-rose-900 flex items-center gap-1.5 bg-rose-50/80 hover:bg-rose-100 px-4 py-2 rounded-full border border-rose-200 shadow-sm transition-all ml-auto"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setChangePasswordOpen(true)}
+              className="text-xs font-bold flex items-center gap-1.5 px-4 py-2 rounded-full border border-pink-200 bg-white hover:bg-pink-50 text-[#64263C] shadow-sm transition-all"
+            >
+              <Lock className="w-3.5 h-3.5 text-[#D6B477]" />
+              <span>Change Password</span>
+            </button>
+
+            <button
+              onClick={handleLogout}
+              className="text-xs font-bold flex items-center gap-1.5 px-4 py-2 rounded-full border shadow-sm transition-all"
+              style={{
+                backgroundColor: "#FFF1F2",
+                borderColor: "#FECDD3",
+                color: "#BE123C"
+              }}
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
 
         {/* SECTION 1: JEWELLERY CATALOG MANAGEMENT */}
@@ -720,6 +764,23 @@ export const AdminPortal = ({
         {adminSection === "leads" && (
           <AdminSpinLeads notify={notify} />
         )}
+
+        {/* SECTION 2B: HOMEPAGE FEATURED SET & COLLECTION COVERS */}
+        {adminSection === "homepage" && (
+          <AdminHomepageManager
+            products={products}
+            siteSettings={siteSettings}
+            onUpdateSiteSettings={onUpdateSiteSettings}
+            notify={notify}
+          />
+        )}
+
+        {/* Change Admin Password Modal */}
+        <AdminChangePasswordModal
+          isOpen={changePasswordOpen}
+          onClose={() => setChangePasswordOpen(false)}
+          notify={notify}
+        />
 
         {/* SECTION 3: PRESS-ON NAIL CATALOG MANAGEMENT */}
         {adminSection === "nails" && (
@@ -975,10 +1036,6 @@ export const AdminPortal = ({
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#D6B477]">
                           {product.collection}
                         </span>
-                        <div className="flex items-center gap-1 text-xs font-bold text-[#64263C]">
-                          <Star className="w-3.5 h-3.5 fill-current text-[#D6B477]" />
-                          <span>{product.rating || "5.0"}</span>
-                        </div>
                       </div>
 
                       <h3 className="font-serif font-bold text-xl text-[#64263C] mb-2">
@@ -1168,16 +1225,11 @@ export const AdminPortal = ({
                     </div>
                   )}
 
-                  {/* Collection & Rating */}
+                  {/* Collection */}
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-bold uppercase tracking-widest text-[#D6B477]">
                       {formData.collection}
                     </span>
-                    <div className="flex items-center gap-1 text-xs font-bold text-[#64263C]">
-                      <Star className="w-3.5 h-3.5 fill-current text-[#D6B477]" />
-                      <span>{formData.rating || "5.0"}</span>
-                      <span className="text-gray-400">({formData.reviewCount || 118} verified reviews)</span>
-                    </div>
                   </div>
 
                   {/* Product Title */}
@@ -1204,7 +1256,7 @@ export const AdminPortal = ({
 
                   {/* Description */}
                   <p className="text-xs sm:text-sm text-[#5A5255] leading-relaxed mb-6">
-                    {formData.longDescription}
+                    {formData.longDescription || formData.shortDescription || "Your product description will appear here."}
                   </p>
 
                   {/* 1. SELECT SHAPE */}
@@ -1428,16 +1480,30 @@ export const AdminPortal = ({
                       </div>
                     </div>
 
+                    {/* Short Description (Card Preview) */}
+                    <div>
+                      <label className="block text-xs font-bold text-[#242124] uppercase tracking-wider mb-1">
+                        Short Description (Product Card)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Short 1-line summary for shop cards (leave blank to auto-use detailed description)"
+                        value={formData.shortDescription || ""}
+                        onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
+                        className="w-full px-4 py-2.5 rounded-xl border border-pink-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#64263C]/30 text-[#242124]"
+                      />
+                    </div>
+
                     {/* Detailed Description */}
                     <div>
                       <label className="block text-xs font-bold text-[#242124] uppercase tracking-wider mb-1">
-                        Detailed Description (As shown in screenshot) *
+                        Detailed Description *
                       </label>
                       <textarea
                         rows="3"
                         required
-                        placeholder="For the girl who believes more is more. Coquette Affair features a crisp white micro-french on sheer baby blush..."
-                        value={formData.longDescription}
+                        placeholder="Write your own description for this nail set (finish, art details, charms, vibe, etc.)..."
+                        value={formData.longDescription || ""}
                         onChange={(e) => setFormData({ ...formData, longDescription: e.target.value })}
                         className="w-full px-4 py-2.5 rounded-xl border border-pink-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#64263C]/30 text-[#242124] leading-relaxed"
                       />

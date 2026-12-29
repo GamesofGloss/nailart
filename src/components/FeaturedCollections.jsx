@@ -2,7 +2,11 @@ import React from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { FEATURED_COLLECTIONS } from "../data/products.js";
 
-export const FeaturedCollections = ({ onSelectCollection, onOpenCustomOrder }) => {
+export const FeaturedCollections = ({
+  onSelectCollection,
+  onOpenCustomOrder,
+  collectionCovers = {}
+}) => {
   return (
     <section className="py-16 sm:py-24 bg-[#FFF9F5] border-t border-pink-100">
       <div className="container-custom">
@@ -38,7 +42,7 @@ export const FeaturedCollections = ({ onSelectCollection, onOpenCustomOrder }) =
               {/* Image Frame */}
               <div className="relative w-full overflow-hidden bg-pink-50" style={{ height: "260px" }}>
                 <img
-                  src={coll.image}
+                  src={collectionCovers?.[coll.id] || coll.image}
                   alt={coll.title}
                   loading="lazy"
                   className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
