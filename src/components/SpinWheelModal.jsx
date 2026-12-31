@@ -36,6 +36,20 @@ const rememberSpin = (email) => {
   }
 };
 
+// Sent with every try, so if the answer gets lost, trying again brings back the same prize
+let spinKey;
+const getSpinKey = () => {
+  try {
+    spinKey ||= localStorage.getItem("gog_spin_key");
+    spinKey ||= crypto.randomUUID();
+    localStorage.setItem("gog_spin_key", spinKey);
+  } catch {
+    // Storage can be unavailable in private browsing; the key then lasts until the page closes
+    spinKey ||= crypto.randomUUID?.();
+  }
+  return spinKey;
+};
+
 // The winner's code is kept on this device so reopening the popup shows it again
 const readSavedPrize = () => {
   try {
@@ -206,7 +220,8 @@ export const SpinWheelModal = ({ isOpen, onClose, onExploreShop, onExploreJewell
           fullName: form.fullName.trim(),
           phoneNumber: form.phoneNumber.trim(),
           email,
-          consent
+          consent,
+          spinKey: getSpinKey()
         })
       );
       rememberSpin(email);

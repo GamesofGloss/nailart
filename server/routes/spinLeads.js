@@ -35,6 +35,21 @@ function toPhoneKey(phone) {
   return /^[6-9]\d{9}$/.test(digits) ? digits : "";
 }
 
+/** The visitor's own earlier spin, when its answer never reached them and their browser asks again */
+const findOwnSpin = ({ spinKey, email, phoneKey }) =>
+  spinKey ? SpinWheelLead.findOne({ spinKey, $or: [{ email }, { phoneKey }] }) : null;
+
+const sendSpin = (res, status, lead) =>
+  res.status(status).json({
+    success: true,
+    alreadySpun: false,
+    message: "Spin registered successfully!",
+    result: lead.result,
+    condition: lead.condition,
+    couponCode: lead.couponCode,
+    couponExpiresAt: lead.couponExpiresAt
+  });
+
 const formatLead = (lead) => ({
   id: lead._id.toString(),
   fullName: lead.fullName || "—",
@@ -55,8 +70,10 @@ const formatLead = (lead) => ({
  * POST /api/spin-leads
  */
 router.post("/", spinLimiter, async (req, res) => {
+  let visitor;
   try {
     const { fullName = "", phoneNumber = "", email = "", consent = true } = req.body || {};
+    const spinKey = /^[\w-]{32,64}$/.test(req.body?.spinKey) ? String(req.body.spinKey) : undefined;
 
     const trimmedPhone = String(phoneNumber || "").trim();
     const trimmedEmail = String(email || "").trim().toLowerCase();
@@ -87,6 +104,10 @@ router.post("/", spinLimiter, async (req, res) => {
       });
     }
 
+    visitor = { spinKey, email: trimmedEmail, phoneKey };
+    const ownSpin = await findOwnSpin(visitor);
+    if (ownSpin) return sendSpin(res, 200, ownSpin);
+
     // 3. Strict returning visitor check against database (No duplicates allowed)
     const existing = await SpinWheelLead.findOne({ $or: [{ email: trimmedEmail }, { phoneKey }] });
     if (existing) {
@@ -102,6 +123,7 @@ router.post("/", spinLimiter, async (req, res) => {
       fullName: trimmedName,
       phoneNumber: phoneKey,
       phoneKey,
+      spinKey,
       email: trimmedEmail,
       source: "Spin the Wheel",
       consent: Boolean(consent),
@@ -111,17 +133,12 @@ router.post("/", spinLimiter, async (req, res) => {
     // Not awaited: a slow mail server should not hold up the wheel
     sendSpinResultEmail(saved);
 
-    return res.status(201).json({
-      success: true,
-      alreadySpun: false,
-      message: "Spin registered successfully!",
-      result: saved.result,
-      condition: saved.condition,
-      couponCode: saved.couponCode,
-      couponExpiresAt: saved.couponExpiresAt
-    });
+    return sendSpin(res, 201, saved);
   } catch (error) {
     if (error.code === 11000) {
+      // Two tries at the same moment: the other one was saved first
+      const ownSpin = await Promise.resolve(findOwnSpin(visitor)).catch(() => null);
+      if (ownSpin) return sendSpin(res, 200, ownSpin);
       return res.status(409).json({
         success: false,
         alreadySpun: true,

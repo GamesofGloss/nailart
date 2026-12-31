@@ -15,6 +15,7 @@ import { DEFAULT_JEWELLERY_PRODUCTS } from "./data/defaultJewellery.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI;
+const STOP_WITHIN_MS = 25000; // Render ends the process after 30 seconds
 
 // Middlewares
 app.use(cors());
@@ -117,8 +118,15 @@ async function startServer() {
 
     await seedDefaultIfEmpty();
 
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`Games of Gloss Atelier API running on port ${PORT}`);
+    });
+
+    // Render sends this when a new version takes over: finish uploads, saves and emails, then stop
+    process.once("SIGTERM", () => {
+      console.log("Stopping: finishing the requests in progress...");
+      setTimeout(() => process.exit(0), STOP_WITHIN_MS).unref();
+      server.close(() => mongoose.disconnect());
     });
   } catch (err) {
     console.error("Failed to connect to MongoDB Atlas:", err.message);

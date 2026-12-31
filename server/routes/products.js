@@ -1,6 +1,7 @@
 import express from "express";
 import Product from "../models/Product.js";
 import { requireAdmin } from "../middleware/auth.js";
+import { createOnce } from "../utils/createOnce.js";
 
 const router = express.Router();
 
@@ -128,14 +129,13 @@ router.post("/", requireAdmin, async (req, res) => {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "") + `-${Date.now().toString(36)}`;
 
-    const newProduct = new Product({
+    const saved = await createOnce(Product, {
       ...body,
       customId,
       image: body.image || body.gallery?.[0] || "/images/coquette_nail.jpg",
       gallery: body.gallery?.length ? body.gallery : [body.image]
     });
 
-    const saved = await newProduct.save();
     const formatted = saved.toJSON();
     formatted.id = saved.customId;
 

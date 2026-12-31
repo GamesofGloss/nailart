@@ -17,6 +17,8 @@ import { JewelleryPage } from "./components/JewelleryPage.jsx";
 import { JewelleryDetailModal } from "./components/JewelleryDetailModal.jsx";
 import { getStoredProducts, subscribeProducts, syncProductsWithDb } from "./data/productStore.js";
 import { fetchSiteSettings } from "./services/api.js";
+import { fetchPrices, withPrices } from "./utils/bag.js";
+import { UpdateNotice } from "./components/UpdateNotice.jsx";
 import { Sparkles, X, CheckCircle, Heart, ArrowUp } from "lucide-react";
 
 export function App() {
@@ -114,7 +116,9 @@ export function App() {
   // Scroll to Top visibility
   const [showScrollTop, setShowScrollTop] = useState(false);
 
+  const cartRef = useRef(cart);
   useEffect(() => {
+    cartRef.current = cart;
     try {
       localStorage.setItem("gog_cart", JSON.stringify(cart));
     } catch (err) {
@@ -211,6 +215,18 @@ export function App() {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  // The bag remembers prices from when things were added, so check them on arrival and each time it opens
+  useEffect(() => {
+    if (!cartRef.current.length) return;
+    fetchPrices()
+      .then((prices) => {
+        if (withPrices(cartRef.current, prices) === cartRef.current) return;
+        setCart((prev) => withPrices(prev, prices));
+        showToast("Prices in your bag were updated");
+      })
+      .catch((err) => console.warn("Could not check bag prices:", err.message));
+  }, [cartDrawerOpen]);
 
   // Cart Handlers
   const handleAddToCart = (productWithCustomizations) => {
@@ -314,6 +330,8 @@ export function App() {
           <span>{toast}</span>
         </div>
       )}
+
+      {!cartDrawerOpen && <UpdateNotice isAdmin={isAdmin} />}
 
       {/* Navigation */}
       {!isAdmin && (

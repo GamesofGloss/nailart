@@ -27,6 +27,8 @@ const SpinWheelLeadSchema = new mongoose.Schema(
       trim: true,
       lowercase: true
     },
+    // Made by the visitor's browser, so only that browser can ask for this result again
+    spinKey: String,
     source: {
       type: String,
       default: "Spin the Wheel"

@@ -54,7 +54,10 @@ export const useCatalog = () => {
     load,
     reload,
     async create(kind, data) {
-      const saved = await SOURCES[kind].create(data);
+      const saved = await SOURCES[kind].create(data).catch((err) => {
+        reload().catch(() => {}); // it may have been saved even though the answer got lost
+        throw err;
+      });
       change(kind, (list) =>
         [saved, ...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
       );

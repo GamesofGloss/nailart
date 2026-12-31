@@ -317,7 +317,8 @@ export const submitSpinLead = async ({
   email,
   consent = true,
   fullName = "",
-  phoneNumber
+  phoneNumber,
+  spinKey
 }) => {
   const res = await fetch(`${API_BASE}/api/spin-leads`, {
     method: "POST",
@@ -326,7 +327,8 @@ export const submitSpinLead = async ({
       fullName: fullName.trim(),
       phoneNumber: phoneNumber.trim(),
       email: email.trim().toLowerCase(),
-      consent
+      consent,
+      spinKey
     })
   });
 

@@ -2,6 +2,7 @@ import express from "express";
 import JewelleryProduct, { JEWELLERY_CATEGORIES } from "../models/JewelleryProduct.js";
 import { DEFAULT_JEWELLERY_PRODUCTS } from "../data/defaultJewellery.js";
 import { requireAdmin } from "../middleware/auth.js";
+import { createOnce } from "../utils/createOnce.js";
 
 const router = express.Router();
 
@@ -117,14 +118,13 @@ router.post("/", requireAdmin, async (req, res) => {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "") + `-${Date.now().toString(36)}`;
 
-    const newProduct = new JewelleryProduct({
+    const saved = await createOnce(JewelleryProduct, {
       ...body,
       customId,
       image: body.image || body.gallery?.[0] || "https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=800&auto=format&fit=crop",
       gallery: body.gallery?.length ? body.gallery : [body.image]
     });
 
-    const saved = await newProduct.save();
     const formatted = saved.toJSON();
     formatted.id = saved.customId;
 

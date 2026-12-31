@@ -235,6 +235,7 @@ const CustomerPreview = ({ kind, form, onClose }) => (
 
 export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) => {
   const [initial] = useState(() => startingValues(kind, item));
+  const [newId] = useState(() => crypto.randomUUID?.()); // the same on every try, so saving twice can't add it twice
   const [form, setForm] = useState(initial);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -324,7 +325,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
 
     setIsSaving(true);
     try {
-      const saved = item ? await catalog.update(kind, itemId(item), data) : await catalog.create(kind, data);
+      const saved = item ? await catalog.update(kind, itemId(item), data) : await catalog.create(kind, { ...data, customId: newId });
       onSaved(kind, saved, !item);
     } catch (err) {
       setError(`Not saved. ${fail(err)}`);
