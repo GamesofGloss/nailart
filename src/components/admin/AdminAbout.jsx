@@ -3,6 +3,7 @@ import { CircleHelp, Flag, Heart, Image, Layers, Plus, Quote, Sparkles, Type } f
 import { DEFAULT_ABOUT, aboutFaqs, aboutText } from "../../data/aboutContent.js";
 import { updateSiteSettings } from "../../services/api.js";
 import { PhotoPicker, Photo, itemId } from "./AdminUi.jsx";
+import { LAYERS_SHEET } from "./layersSheet.js";
 import { EditSheet, EditorHead, SitePreview, TextField, thisDevice } from "./SiteEditor.jsx";
 
 const promise = (n) => ({
@@ -25,11 +26,7 @@ const SHEETS = {
   promise1: promise(1),
   promise2: promise(2),
   promise3: promise(3),
-  layers: {
-    title: "What goes into every nail",
-    hint: "Customers rely on these, so only say what's true of your nails.",
-    fields: [["layersTitle", "Title", 60], ...[1, 2, 3].flatMap((n) => [[`layer${n}Title`, `Layer ${n}`, 60], [`layer${n}Text`, `About layer ${n}`, 300]])]
-  },
+  layers: LAYERS_SHEET,
   note: { title: "Love note", fields: [["noteText", "Note", 200], ["noteEm", "Second line (italic)", 200], ["noteLove", "Handwritten line", 30], ["noteSigned", "Signed by", 60]] },
   faqs: { title: "Questions title", fields: [["faqTitle", "Title", 60], ["faqIntro", "Line below it", 200]] },
   end: { title: "Last line", fields: [["endTitle", "Text", 60], ["endScript", "Last word (handwritten)", 20]] }

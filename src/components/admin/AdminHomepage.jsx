@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from "react";
-import { Hash, MessageCircleHeart, PackageOpen, Plus, Quote, Star, Type } from "lucide-react";
+import { Hash, Layers, MessageCircleHeart, PackageOpen, Plus, Quote, Star, Type } from "lucide-react";
 import { DEFAULT_ABOUT, aboutText } from "../../data/aboutContent.js";
 import { DEFAULT_TEXT, NO_NUMBER, homeReviews, homeText } from "../../data/homeContent.js";
 import { FEATURED_COLLECTIONS } from "../../data/products.js";
 import { updateSiteSettings } from "../../services/api.js";
 import { Photo, PhotoPicker, itemId } from "./AdminUi.jsx";
+import { LAYERS_SHEET } from "./layersSheet.js";
 import { EditSheet, EditorHead, SitePreview, TextField, thisDevice } from "./SiteEditor.jsx";
 
 const DEFAULT_FEATURED = {
@@ -18,6 +19,7 @@ const SECTIONS = [
   ["hero", "Main photo"],
   ["quote", "Photo quote", Quote],
   ...FEATURED_COLLECTIONS.map((item) => [item.id, item.title]),
+  ["layers", "What nails are made of", Layers],
   ["box", "What's in the box", PackageOpen],
   ["reviews", "Reviews title", MessageCircleHeart],
   ["stats", "Your numbers", Hash],
@@ -42,6 +44,7 @@ const TEXT_SHEETS = {
     hideLabel: "Show this quote",
     fields: [["quote", "Quote", 200], ["quoteName", "Who said it", 60]]
   },
+  layers: LAYERS_SHEET,
   box: {
     title: "What's in the box",
     savedIn: "aboutText", // where the site settings keep these words

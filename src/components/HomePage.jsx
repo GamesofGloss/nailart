@@ -3,6 +3,7 @@ import { HeroSection } from "./HeroSection.jsx";
 import { FeaturedCollections } from "./FeaturedCollections.jsx";
 import { BestsellersSection } from "./BestsellersSection.jsx";
 import { BrandStory } from "./BrandStory.jsx";
+import { NailLayers } from "./NailLayers.jsx";
 import { QuizBanner } from "./QuizBanner.jsx";
 import { TenMinuteNails } from "./TenMinuteNails.jsx";
 import { WhatsInTheBox } from "./WhatsInTheBox.jsx";
@@ -44,6 +45,7 @@ export const HomePage = ({
       onToggleWishlist={onToggleWishlist}
       onExploreShop={onExploreShop}
     />
+    <NailLayers siteSettings={siteSettings} onEdit={onEdit} />
     <QuizBanner onOpenQuiz={onOpenQuiz} />
     <WhatsInTheBox siteSettings={siteSettings} onEdit={onEdit} />
     <TenMinuteNails />

@@ -72,7 +72,7 @@
 .home-preview .about-born .edit-spot span { margin-bottom: -2px; }
 .home-preview .about-window { height: 560px; }
 .home-preview .about-born p { padding-bottom: 28px; }
-.home-preview .about-layers .is-spot { position: static; padding: 0; border: 0; opacity: 1; }
+.home-preview .layers .is-spot { position: static; padding: 0; border: 0; opacity: 1; }
 .home-preview .about-title { position: relative; padding-bottom: 50px; }
 .home-preview .about-title .edit-spot { inset: 6px 8px 8px; }
 .home-preview .about-title .edit-spot span { margin-bottom: -8px; }
