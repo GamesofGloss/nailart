@@ -63,10 +63,11 @@
 
 /* Collections: a hand of nails */
 .collections { padding-top: 40px; background: linear-gradient(var(--blush), #fff 60%, var(--blush)); }
-.nail-row, .review-row, .product-row { display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; scroll-padding: 16px; }
+/* overflow: auto hidden, because a row that can also move up and down catches the finger scrolling the page */
+.nail-row, .review-row, .product-row { display: flex; gap: 14px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; scroll-padding: 16px; }
 :is(.nail-row, .review-row, .product-row)::-webkit-scrollbar { display: none; }
 .nail-row { position: relative; --w: min(46vw, 200px); gap: 18px; padding: 14px calc(50% - var(--w) / 2) 34px; scroll-snap-type: x mandatory; }
-.nail-card { --drift: -4%; --turn: 8deg; --drop: 20px; --shrink: 0.1; --away: max(var(--p), -1 * var(--p)); flex: 0 0 var(--w); scroll-snap-align: center; text-align: center; cursor: pointer; translate: 0 calc(var(--p) * var(--p) * var(--drop)); }
+.nail-card { --drift: -4%; --turn: 8deg; --drop: 20px; --most: 1.7; --shrink: 0.1; --away: max(var(--p), -1 * var(--p)); flex: 0 0 var(--w); scroll-snap-align: center; text-align: center; cursor: pointer; translate: 0 calc(min(var(--p) * var(--p), var(--most)) * var(--drop)); }
 /* Before the polish goes on, it is a bare natural nail */
 .nail-photo { position: relative; aspect-ratio: 5 / 8; border-radius: var(--nail); overflow: hidden; background: radial-gradient(90% 22% at 50% 100%, #fff8f6 60%, transparent 62%), linear-gradient(#fbe9e4, #f4cfca 45%, #f0bfbd); box-shadow: 0 22px 30px -18px rgb(100 38 60 / 0.7); rotate: calc(var(--p) * var(--turn)); scale: calc(1 - var(--away) * var(--shrink)); transition: transform 0.3s; }
 /* Polish slides up from the cuticle with a curved wet edge. Only moves and fades, which never hold up scrolling. */
@@ -123,7 +124,7 @@
 .wa-btn { flex: 0 0 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #1fae55; color: #fff; }
 .wa-btn svg { width: 22px; height: 22px; }
 .product-more { min-height: 44px; font-size: 0.88rem; font-weight: 600; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; }
-.glam-tabs { display: flex; gap: 8px; margin: 0 -16px 20px; padding: 0 16px; overflow-x: auto; }
+.glam-tabs { display: flex; gap: 8px; margin: 0 -16px 20px; padding: 0 16px; overflow: auto hidden; }
 .glam-tabs button { flex-shrink: 0; min-height: 44px; padding: 0 17px; border-radius: 99px; background: #fff; color: var(--wine); font-size: 0.9rem; font-weight: 600; box-shadow: inset 0 0 0 1px var(--rose); }
 .glam-tabs button[aria-pressed="true"] { background: var(--wine); color: #fff; box-shadow: none; }
 @media (max-width: 639px) { .product-grid .product-actions .glam-btn svg { display: none; } }
@@ -329,7 +330,7 @@
   .hero-quote blockquote { margin: 8px 0 6px; font: italic 400 1.1rem/1.45 var(--font-serif); color: var(--wine); }
   .hero-quote figcaption { font-size: 0.88rem; }
   .product-row, .review-row { scroll-padding: 24px; }
-  .nail-card { --drift: -1.8%; --turn: 5deg; --drop: 11px; --shrink: 0.05; }
+  .nail-card { --drift: -1.8%; --turn: 5deg; --drop: 11px; --most: 3; --shrink: 0.05; }
   .nail-card :is(button, small) { opacity: 1; }
   .hero-intro { margin-top: 26px; }
   .product-row, .review-row { margin: 0 -24px; padding-inline: 24px; }
@@ -372,7 +373,7 @@
   .hero h1 { font-size: 4.7rem; }
   .hero-intro { margin-top: 34px; font-size: 1.08rem; }
   .nail-row { justify-content: center; gap: 22px; max-width: 1240px; margin: 0 auto; padding: 14px 32px 90px; overflow: visible; }
-  .nail-card { flex: 1 1 0; --turn: 3.5deg; --drop: 8px; --shrink: 0; }
+  .nail-card { flex: 1 1 0; --turn: 3.5deg; --drop: 8px; --most: 9; --shrink: 0; }
   .product-row, .review-row { margin: 0; padding-inline: 0; gap: 24px; }
   .product-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 340px)); justify-content: center; overflow: visible; }
   .review-row { justify-content: safe center; }
