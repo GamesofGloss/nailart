@@ -108,7 +108,8 @@ export const AnnouncementBar = ({ onOpenQuiz, onOpenSizing, onGo }) => {
             : "opacity-0 -translate-y-1"
             }`}
         >
-          <Sparkles className="w-3.5 h-3.5 text-[#D6B477] animate-sparkle shrink-0" />
+          {/* The wrapper moves, not the icon: browsers redraw the whole page for a moving SVG */}
+          <span className="animate-sparkle shrink-0"><Sparkles className="w-3.5 h-3.5 text-[#D6B477]" /></span>
 
           {/* Primary message: Fits on every phone without clipping or horizontal overflow */}
           <span className="font-semibold text-[11px] sm:text-xs text-[#FFF9F5] tracking-wide truncate">

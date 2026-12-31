@@ -4,6 +4,7 @@ import { FeaturedCollections } from "./FeaturedCollections.jsx";
 import { BestsellersSection } from "./BestsellersSection.jsx";
 import { BrandStory } from "./BrandStory.jsx";
 import { QuizBanner } from "./QuizBanner.jsx";
+import { TenMinuteNails } from "./TenMinuteNails.jsx";
 import { WhatsInTheBox } from "./WhatsInTheBox.jsx";
 import { CustomerReviews } from "./CustomerReviews.jsx";
 
@@ -45,6 +46,7 @@ export const HomePage = ({
     />
     <QuizBanner onOpenQuiz={onOpenQuiz} />
     <WhatsInTheBox siteSettings={siteSettings} onEdit={onEdit} />
+    <TenMinuteNails />
     <BrandStory />
     <CustomerReviews siteSettings={siteSettings} onEdit={onEdit} />
   </>

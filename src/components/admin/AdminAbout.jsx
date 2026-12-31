@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { CircleHelp, Flag, Heart, Image, Layers, PackageOpen, Plus, Quote, Sparkles, Type } from "lucide-react";
+import { CircleHelp, Flag, Heart, Image, Layers, Plus, Quote, Sparkles, Type } from "lucide-react";
 import { DEFAULT_ABOUT, aboutFaqs, aboutText } from "../../data/aboutContent.js";
 import { updateSiteSettings } from "../../services/api.js";
 import { PhotoPicker, Photo, itemId } from "./AdminUi.jsx";
@@ -30,16 +30,6 @@ const SHEETS = {
     hint: "Customers rely on these, so only say what's true of your nails.",
     fields: [["layersTitle", "Title", 60], ...[1, 2, 3].flatMap((n) => [[`layer${n}Title`, `Layer ${n}`, 60], [`layer${n}Text`, `About layer ${n}`, 300]])]
   },
-  box: {
-    title: "What's in the box",
-    hint: "This shows on the homepage too.",
-    fields: [
-      ["boxTitle", "Title", 60],
-      ["boxIntro", "Line below it", 200],
-      ...["Nails", "Tabs", "Glue", "Buffer", "Filer", "Cuticle pusher"].flatMap((name, i) => [[`box${i + 1}Title`, `${name}: name`, 40], [`box${i + 1}Text`, `${name}: what it's for`, 100]]),
-      ["boxNote", "Line at the end", 200]
-    ]
-  },
   note: { title: "Love note", fields: [["noteText", "Note", 200], ["noteEm", "Second line (italic)", 200], ["noteLove", "Handwritten line", 30], ["noteSigned", "Signed by", 60]] },
   faqs: { title: "Questions title", fields: [["faqTitle", "Title", 60], ["faqIntro", "Line below it", 200]] },
   end: { title: "Last line", fields: [["endTitle", "Text", 60], ["endScript", "Last word (handwritten)", 20]] }
@@ -56,15 +46,14 @@ const SECTIONS = [
   ["promise2", "Promise 2", Sparkles],
   ["promise3", "Promise 3", Sparkles],
   ["layers", "What nails are made of", Layers],
-  ["box", "What's in the box", PackageOpen],
   ["note", "Love note", Heart],
   ["faqs", "Questions title", CircleHelp],
   ["faq-new", "Add a question", Plus],
   ["end", "Last line", Flag]
 ];
 
-export const AdminAbout = ({ nails, siteSettings, onUpdateSiteSettings, notify, onViewAbout, onPage, startAt = null }) => {
-  const [editing, setEditing] = useState(startAt); // an id from SHEETS, or faq-<id>
+export const AdminAbout = ({ nails, siteSettings, onUpdateSiteSettings, notify, onViewAbout, onPage }) => {
+  const [editing, setEditing] = useState(null); // an id from SHEETS, or faq-<id>
   const [draft, setDraft] = useState(null); // unsaved changes, shown in the preview only
   const [device, setDevice] = useState(thisDevice);
   const savedText = siteSettings?.aboutText || {};

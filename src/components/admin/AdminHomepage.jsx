@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { Hash, MessageCircleHeart, PackageOpen, Plus, Quote, Star, Type } from "lucide-react";
+import { DEFAULT_ABOUT, aboutText } from "../../data/aboutContent.js";
 import { DEFAULT_TEXT, NO_NUMBER, homeReviews, homeText } from "../../data/homeContent.js";
 import { FEATURED_COLLECTIONS } from "../../data/products.js";
 import { updateSiteSettings } from "../../services/api.js";
@@ -41,6 +42,16 @@ const TEXT_SHEETS = {
     hideLabel: "Show this quote",
     fields: [["quote", "Quote", 200], ["quoteName", "Who said it", 60]]
   },
+  box: {
+    title: "What's in the box",
+    savedIn: "aboutText", // where the site settings keep these words
+    fields: [
+      ["boxTitle", "Title", 60],
+      ["boxIntro", "Line below it", 200],
+      ...["Nails", "Tabs", "Glue", "Buffer", "Filer", "Cuticle pusher"].flatMap((name, i) => [[`box${i + 1}Title`, `${name}: name`, 40], [`box${i + 1}Text`, `${name}: what it's for`, 100]]),
+      ["boxNote", "Line at the end", 200]
+    ]
+  },
   reviews: {
     title: "Reviews title",
     fields: [["reviewsTitle", "Title", 80], ["reviewsIntro", "Line below it", 200]]
@@ -75,7 +86,6 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
   const [device, setDevice] = useState(thisDevice);
   const featured = { ...DEFAULT_FEATURED, ...siteSettings?.featuredSet };
   const covers = siteSettings?.collectionCovers || {};
-  const savedText = siteSettings?.homeText || {};
   const reviews = homeReviews(siteSettings);
   const suggestions = nails
     .filter((item) => item.image)
@@ -84,6 +94,9 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
 
   const collection = FEATURED_COLLECTIONS.find((item) => item.id === editing);
   const textSheet = TEXT_SHEETS[editing];
+  const savedIn = textSheet?.savedIn || "homeText";
+  const savedText = siteSettings?.[savedIn] || {};
+  const [originalText, currentText] = savedIn === "aboutText" ? [DEFAULT_ABOUT, aboutText(siteSettings)] : [DEFAULT_TEXT, homeText(siteSettings)];
   const isNewReview = editing === "review-new";
   const review = isNewReview
     ? { id: "new", name: "", city: "", set: "", rating: 5, review: "", image: suggestions[0]?.image || DEFAULT_FEATURED.image, verified: false }
@@ -96,18 +109,17 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
   };
   const places = reviews.length + (isNewReview ? 1 : 0);
 
-  const shown = { ...siteSettings, featuredSet: featured, collectionCovers: covers, homeText: savedText, reviews };
+  const shown = { ...siteSettings, featuredSet: featured, collectionCovers: covers, reviews };
   if (draft && editing === "hero") shown.featuredSet = draft;
   if (draft && collection) shown.collectionCovers = { ...covers, [editing]: draft.image };
-  if (draft && textSheet) shown.homeText = { ...savedText, ...withoutNumbers(draft) };
+  if (draft && textSheet) shown[savedIn] = { ...savedText, ...withoutNumbers(draft) };
   if (draft && review) shown.reviews = withReview(draft);
 
   const open = useCallback((id) => {
     if (id === "customer-reviews") return onOpenReviews();
-    if (id === "box") return onPage("about", "box"); // it's on both pages, and edited there
     if (id === "quote") setDevice((now) => (now === "phone" ? "tablet" : now)); // the phone page doesn't have it
     setEditing(id);
-  }, [onOpenReviews, onPage]);
+  }, [onOpenReviews]);
   const close = () => {
     setEditing(null);
     setDraft(null);
@@ -128,9 +140,9 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
     const values = withoutNumbers(form);
     const before = Object.fromEntries(Object.keys(values).map((key) => [key, savedText[key] || ""]));
     const changed = Object.fromEntries(
-      Object.entries(values).map(([key, value]) => [key, value.trim() === DEFAULT_TEXT[key] ? "" : value])
+      Object.entries(values).map(([key, value]) => [key, value.trim() === originalText[key] ? "" : value])
     );
-    return saveAndClose("Homepage updated", { homeText: changed }, { homeText: before });
+    return saveAndClose("Homepage updated", { [savedIn]: changed }, { [savedIn]: before });
   };
   const saveReviews = (message, list) =>
     saveAndClose(message, { reviews: list }, { reviews: siteSettings?.reviews || null });
@@ -207,11 +219,11 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
           key={editing}
           title={textSheet.title}
           check={textSheet.check}
-          start={Object.fromEntries(textKeys.map((key) => [key, homeText(siteSettings)[key]]))}
+          start={Object.fromEntries(textKeys.map((key) => [key, currentText[key]]))}
           onSave={saveText}
           onReset={
             textKeys.some((key) => savedText[key])
-              ? () => saveText(Object.fromEntries(textKeys.map((key) => [key, DEFAULT_TEXT[key]])))
+              ? () => saveText(Object.fromEntries(textKeys.map((key) => [key, originalText[key]])))
               : null
           }
         >
@@ -232,7 +244,7 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
                   maxLength={maxLength}
                   isLong={maxLength > 100}
                   inputMode={key === "rating" ? "decimal" : undefined}
-                  placeholder={{ stat1: "5,000+", stat2: "1,200+", rating: "4.8" }[key] || DEFAULT_TEXT[key]}
+                  placeholder={{ stat1: "5,000+", stat2: "1,200+", rating: "4.8" }[key] || originalText[key]}
                   onChange={(value) => change({ [key]: value })}
                 />
               ))}

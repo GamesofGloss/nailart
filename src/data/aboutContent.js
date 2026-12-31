@@ -1,4 +1,4 @@
-// The About page's built-in wording and photos, and "What's in the box" (shown on the homepage too).
+// The About page's built-in wording and photos, and "What's in the box" (which shows on the homepage).
 // Anything the admin changes is saved in site settings and wins over this.
 export const DEFAULT_ABOUT = {
   open1: "A Little Gloss.",

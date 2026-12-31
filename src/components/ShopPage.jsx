@@ -360,7 +360,7 @@ export const ShopPage = ({
 
             {/* Quiz Banner in Sidebar */}
             <div className="p-4 rounded-2xl bg-gradient-to-br from-pink-100 to-pink-50 border border-pink-200 text-center">
-              <Sparkles className="w-5 h-5 text-[#D6B477] mx-auto mb-1 animate-sparkle" />
+              <span className="block w-5 mx-auto mb-1 animate-sparkle"><Sparkles className="w-5 h-5 text-[#D6B477]" /></span>
               <h4 className="font-serif font-bold text-xs text-[#64263C] mb-1">
                 Overwhelmed by choices?
               </h4>

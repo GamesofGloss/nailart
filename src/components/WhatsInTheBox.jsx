@@ -6,7 +6,7 @@ const ITEMS = [1, 2, 3, 4, 5, 6];
 // The five things in the photo, each beside its arrow (placed in glam.css). The nails themselves are only in the list.
 const LABELS = { 2: "tabs", 3: "glue", 4: "buffer", 5: "filer", 6: "pusher" };
 
-/** The shop's own flat-lay photo with its labels as real text. On the homepage and the About page. */
+/** The shop's own flat-lay photo with its labels as real text. On the homepage. */
 export const WhatsInTheBox = ({ siteSettings, onEdit }) => {
   const text = aboutText(siteSettings);
   return (

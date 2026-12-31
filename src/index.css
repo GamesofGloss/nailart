@@ -1228,4 +1228,4 @@ button, a, [role="button"], .cursor-pointer { touch-action: manipulation; }
 
 /* The page behind an open window stays still. The gutter keeps the width the same when the scrollbar goes. */
 html { scrollbar-gutter: stable; }
-body:has(.shop-page :is(.modal-backdrop, .fixed.inset-0), dialog[open]) { overflow: hidden; }
+body:has(.shop-page :is(.modal-backdrop, .fixed.inset-0), .modal-backdrop .vibe, dialog[open]) { overflow: hidden; }

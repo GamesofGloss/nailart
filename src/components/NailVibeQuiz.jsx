@@ -3,6 +3,7 @@ import confetti from "canvas-confetti";
 import { ArrowLeft, Check, MessageCircle, RotateCcw, ShoppingBag, Sparkles } from "lucide-react";
 import { FEATURED_COLLECTIONS } from "../data/products.js";
 import { fetchJewelleryFromDb, fetchProductsFromDb } from "../services/api.js";
+import { lightPhoto } from "../utils/lightPhoto.js";
 import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, budgetChoices, matchLabel, matchQuiz } from "../utils/quizMatch.js";
 import { createQuizResultsOrderUrl } from "../utils/whatsapp.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
@@ -70,7 +71,7 @@ const Question = ({ question, value, onPick }) => {
           {option.swatch && <i className="swatch" style={{ background: `linear-gradient(135deg, ${option.swatch[0]} 50%, ${option.swatch[1]} 50%)` }} />}
           {option.shape && <span className="tip"><NailShapeIcon shape={option.shape} className="tip-icon" style={{ height: option.size }} /></span>}
           <span className="words"><b>{option.label}</b>{option.hint && <small>{option.hint}</small>}</span>
-          <Check className="tick" />
+          <span className="tick"><Check /></span>
         </button>
       ))}
     </div>
@@ -90,6 +91,8 @@ export const NailVibeQuiz = ({ products: startProducts, siteSettings, onSelectPr
   useEffect(() => {
     fetchProductsFromDb().then((list) => Array.isArray(list) && setProducts(list)).catch(() => {});
     fetchJewelleryFromDb().then((data) => setJewellery(Array.isArray(data) ? data : data?.products || [])).catch(() => {});
+    // Photos for the later questions, ready before she gets there
+    ART_LEVELS.forEach(({ image }) => { new Image().src = lightPhoto(image, 640); });
     return () => clearTimeout(nextTimer.current);
   }, []);
 

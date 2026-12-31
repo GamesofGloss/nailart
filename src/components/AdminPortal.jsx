@@ -70,7 +70,6 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
   const [spinSort, setSpinSort] = useState("newest");
   const [editor, setEditor] = useState(null); // { kind, item }
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [aboutPart, setAboutPart] = useState(null); // the part of the About page to open for editing
   const [addOpen, setAddOpen] = useState(false);
   const [toast, setToast] = useState(null); // { message, undo, tone }
   const toastTimerRef = useRef(null);
@@ -113,11 +112,6 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  const showPage = useCallback((page, part = null) => {
-    setAboutPart(part);
-    setTab(page);
-  }, []);
-
   const handleSignOut = async () => {
     await adminLogout();
     onSignedOut("");
@@ -136,7 +130,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             <Icon /><span>{label}</span>
           </button>
         ))}
-        <button type="button" className="only-wide" aria-current={tab === "about" ? "page" : undefined} onClick={() => showPage("about")}><Heart /><span>About us</span></button>
+        <button type="button" className="only-wide" aria-current={tab === "about" ? "page" : undefined} onClick={() => setTab("about")}><Heart /><span>About us</span></button>
         <button type="button" className="only-wide" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => goTo("reviews")}><MessageCircleHeart /><span>Reviews</span></button>
         <button type="button" className="only-wide" onClick={() => setSettingsOpen(true)}><Settings /><span>Settings</span></button>
       </nav>
@@ -153,7 +147,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             onShowProducts={(kind) => goTo("products", { ...NO_FILTERS, kind })}
             onShowSpins={() => goTo("spins")}
             onShowReviews={() => goTo("reviews")}
-            onShowAbout={() => showPage("about")}
+            onShowAbout={() => setTab("about")}
             onAdd={(kind) => setEditor({ kind })}
             onShowEnding={() => {
               goTo("spins");
@@ -191,7 +185,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             notify={notify}
             onViewHome={onOpenHome}
             onOpenReviews={() => goTo("reviews")}
-            onPage={showPage}
+            onPage={setTab}
           />
         )}
         {tab === "about" && (
@@ -201,8 +195,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             onUpdateSiteSettings={onUpdateSiteSettings}
             notify={notify}
             onViewAbout={onOpenAbout}
-            onPage={showPage}
-            startAt={aboutPart}
+            onPage={setTab}
           />
         )}
       </div>

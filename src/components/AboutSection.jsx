@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowRight, Brush, Plus, Sparkles } from "lucide-react";
 import { CustomerReviews } from "./CustomerReviews.jsx";
 import { EditSpot } from "./EditSpot.jsx";
-import { WhatsInTheBox } from "./WhatsInTheBox.jsx";
 import { aboutFaqs, aboutText } from "../data/aboutContent.js";
 import "../about.css";
 
@@ -59,11 +59,37 @@ const useScrollStory = (ref, isStill) => {
   }, [ref, isStill]);
 };
 
-const Faq = ({ question, children }) => {
+// Everything on the page below a part, apart from bars and windows that stay in place
+const partsBelow = (part) => {
+  const below = [];
+  for (let el = part; el && el !== document.body; el = el.parentElement) {
+    for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
+      if (getComputedStyle(next).position !== "fixed") below.push(next);
+    }
+  }
+  return below;
+};
+let slides = [];
+
+const Faq = ({ question, isStill, children }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef(null);
+
+  // The page is laid out once, then everything below slides from where it was.
+  // Growing the answer bit by bit would lay out and redraw the page on every frame.
+  const toggle = () => {
+    if (isStill) return setIsOpen(!isOpen);
+    const below = partsBelow(ref.current.parentElement);
+    const before = below[0].getBoundingClientRect().top;
+    slides.forEach((slide) => slide.cancel());
+    flushSync(() => setIsOpen(!isOpen));
+    const shift = before - below[0].getBoundingClientRect().top;
+    slides = below.map((part) => part.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
+  };
+
   return (
-    <div className={`about-faq ${isOpen ? "is-open" : ""}`}>
-      <h3><button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>{question}<Plus /></button></h3>
+    <div className={`about-faq ${isOpen ? "is-open" : ""}`} ref={ref}>
+      <h3><button type="button" aria-expanded={isOpen} onClick={toggle}>{question}<span className="mark"><Plus /></span></button></h3>
       <div className="answer" inert={!isOpen}><div>{children}</div></div>
     </div>
   );
@@ -92,7 +118,10 @@ export const AboutSection = ({ siteSettings, setActiveTab, onOpenQuiz, onOpenCus
   const text = aboutText(siteSettings);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && entry.target.classList.add("is-seen"), { threshold: 0.4 });
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.4) entry.target.classList.add("is-seen");
+      entry.target.classList.toggle("is-near", entry.isIntersecting); // the stars only twinkle while they can be seen
+    }, { threshold: [0, 0.4] });
     observer.observe(noteRef.current);
     return () => observer.disconnect();
   }, []);
@@ -102,6 +131,7 @@ export const AboutSection = ({ siteSettings, setActiveTab, onOpenQuiz, onOpenCus
     window.scrollTo({ top: 0, behavior: "instant" });
   };
   const words = text.belief.split(/\s+/);
+  const noteWords = text.noteText.split(/\s+/);
   const spot = (id, name, kind) => <EditSpot id={id} name={name} kind={kind} onEdit={onEdit} />;
 
   return (
@@ -161,26 +191,24 @@ export const AboutSection = ({ siteSettings, setActiveTab, onOpenQuiz, onOpenCus
         </div>
       </section>
 
-      <section className="about-layers" data-scroll="entering">
-        <div className="container-custom">
+      <section className="about-layers" data-scroll="pinned">
+        <div className="container-custom layers-stage">
           <h2>{text.layersTitle}</h2>
           <div className="layer-scene" aria-hidden="true"><div><i /><i /><i /></div></div>
           <ol className="relative" data-edit="layers">
-            {[1, 2, 3].map((n) => <li key={n} style={{ "--i": n - 1 }}><h3>{text[`layer${n}Title`]}</h3><p>{text[`layer${n}Text`]}</p></li>)}
+            {[1, 2, 3].map((n) => <li key={n}><h3>{text[`layer${n}Title`]}</h3><p>{text[`layer${n}Text`]}</p></li>)}
             {onEdit && <li className="is-spot">{spot("layers", "What goes into every nail", "is-text")}</li>}
           </ol>
         </div>
       </section>
 
-      <WhatsInTheBox siteSettings={siteSettings} onEdit={onEdit} />
-
       <CustomerReviews siteSettings={siteSettings} />
 
-      <section className="about-note" ref={noteRef}>
+      <section className="about-note" ref={noteRef} style={{ "--n": noteWords.length }}>
         <div className="container-custom">
           {[...Array(9)].map((_, i) => <i key={i} className="twinkle" aria-hidden="true" />)}
           <div className="relative" data-edit="note">
-            <blockquote>{text.noteText}<em>{text.noteEm}</em></blockquote>
+            <blockquote>{noteWords.map((word, i) => <React.Fragment key={i}><span style={{ "--i": i }}>{word}</span> </React.Fragment>)}<em>{text.noteEm}</em></blockquote>
             <p className="script">{text.noteLove}</p>
             <p className="signed">{text.noteSigned}</p>
             {spot("note", "Love note", "is-text")}
@@ -196,7 +224,7 @@ export const AboutSection = ({ siteSettings, setActiveTab, onOpenQuiz, onOpenCus
             {onEdit && <button type="button" className="add-review" onClick={() => onEdit("faq-new")}><Plus />Add a question</button>}
             {aboutFaqs(siteSettings).map((faq) => (
               <div key={faq.id} className="relative about-faq-spot" data-edit={`faq-${faq.id}`}>
-                <Faq question={faq.question}><Answer text={faq.answer} /></Faq>
+                <Faq question={faq.question} isStill={isStill}><Answer text={faq.answer} /></Faq>
                 {spot(`faq-${faq.id}`, faq.question, "is-row")}
               </div>
             ))}

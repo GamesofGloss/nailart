@@ -138,21 +138,13 @@
 .quiz-copy p { margin: 12px auto 22px; font-size: 1rem; max-width: 30em; text-wrap: balance; }
 .quiz-copy small { display: block; margin-top: 12px; font-size: 0.88rem; }
 
-/* Story and steps */
+/* Story */
 .story { background: #fff; }
 .story img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 26px; }
 .story-copy { margin-top: 28px; }
 .story h2 .script { display: block; font-size: 1.6em; line-height: 0.95; color: #a33a60; }
 .story p { margin-top: 14px; font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
 .story blockquote { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--gold); font: italic 400 1.3rem/1.4 var(--font-serif); color: var(--wine); text-wrap: balance; }
-.steps { background: radial-gradient(120% 70% at 85% 0, #7d2f4b, transparent 70%), linear-gradient(#4d1629, var(--velvet)); color: #fbe6ec; }
-.steps h2 { color: #fff; }
-.steps ol { counter-reset: step; margin-top: 28px; }
-.steps li { counter-increment: step; position: relative; padding: 0 0 26px 62px; }
-.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 40px; height: 56px; display: grid; place-items: center; border-radius: var(--nail); background: linear-gradient(150deg, #fbe9c4, var(--gold) 55%, #b48d49); color: var(--velvet); font: 700 1.25rem/1 var(--font-serif); }
-.steps h3 { font: 700 1.25rem/1.25 var(--font-serif); color: #f6dcae; }
-.steps li p { margin-top: 5px; font-size: 0.96rem; line-height: 1.55; }
-.steps-note { padding-top: 20px; border-top: 1px solid rgb(214 180 119 / 0.45); font-size: 0.96rem; }
 
 /* The shop's numbers */
 .stats-panel { margin-bottom: 26px; padding: 34px 18px 22px; border-radius: 26px; background: linear-gradient(170deg, #fff, var(--satin)); text-align: center; box-shadow: 0 18px 40px -30px rgb(100 38 60 / 0.6); }
@@ -196,7 +188,10 @@
 .verified svg { width: 15px; height: 15px; }
 
 /* Nail vibe quiz */
-.modal-content:has(> .vibe) { max-width: 760px; background: linear-gradient(#ffe9ef, #fff 45%); overscroll-behavior: contain; }
+.modal-content:has(> .vibe) { max-width: 760px; max-height: 94dvh; background: linear-gradient(#ffe9ef, #fff 45%); overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rose) transparent; animation: vibe-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* No blur behind it: blurring a whole laptop screen on every frame is slow */
+.modal-backdrop:has(.vibe) { background: rgb(53 15 30 / 0.82); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@keyframes vibe-rise { from { opacity: 0; transform: translateY(40px) scale(0.98); } }
 .vibe { display: flex; flex-direction: column; min-height: 100%; padding: 14px 16px 0; color: var(--ink); outline: none; }
 .vibe h2 { font: 700 1.75rem/1.12 var(--font-serif); color: var(--wine); letter-spacing: -0.01em; text-wrap: balance; }
 .vibe-top { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-right: 50px; }
@@ -205,8 +200,8 @@
 .vibe-top svg { width: 24px; height: 24px; }
 .vibe-progress { display: flex; justify-content: center; gap: 7px; flex: 1; }
 .vibe-progress i { position: relative; width: 17px; height: 28px; border-radius: var(--nail); background: #f4cfca; overflow: hidden; }
-.vibe-progress i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(150deg, #b9557a, var(--wine)); clip-path: ellipse(75% 0% at 50% 100%); transition: clip-path 0.7s ease-out; }
-.vibe-progress .is-painted::after { clip-path: ellipse(160% 125% at 50% 100%); }
+.vibe-progress i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(150deg, #b9557a, var(--wine)); border-radius: 50% 50% 0 0 / 22% 22% 0 0; transform: translateY(104%); transition: transform 0.6s ease-out, border-radius 0s 0.6s; }
+.vibe-progress .is-painted::after { border-radius: 0; transform: none; }
 .vibe-progress .is-now { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--gold); }
 .vibe-question { padding: 16px 0 20px; animation: vibe-in 0.4s ease-out; }
 .vibe-question > p { margin-top: 6px; font-size: 1rem; }
@@ -217,8 +212,9 @@
 .vibe-options [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--wine); background: #fff0f4; }
 .vibe-options b { display: block; font: 700 1.06rem/1.2 var(--font-serif); color: var(--wine); }
 .vibe-options small { display: block; margin-top: 3px; font-size: 0.86rem; line-height: 1.3; }
-.vibe-options .tick { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--wine); color: #fff; scale: 0; transition: scale 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.6); }
-.vibe-options [aria-pressed="true"] .tick { scale: 1; }
+.vibe-options .tick { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--wine); color: #fff; transform: scale(0); transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.6); }
+.tick svg { width: 16px; height: 16px; }
+.vibe-options [aria-pressed="true"] .tick { transform: none; }
 .is-photos { grid-template-columns: 1fr 1fr; }
 .is-photos button { flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 12px; overflow: hidden; }
 .is-photos img { width: 100%; aspect-ratio: 1.12; object-fit: cover; }
@@ -278,6 +274,8 @@
   .modal-backdrop:has(> .modal-content > .vibe) { padding: 0; }
   .modal-content:has(> .vibe) { height: 100dvh; max-height: none; border-radius: 0; }
 }
+
+@media (min-width: 640px) { .is-photos:not(.is-three) img { aspect-ratio: 1.35; } }
 
 /* Bottom bar and wheel */
 .mini-wheel { display: block; width: 54px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #f3d9a4; background: radial-gradient(circle, #f3d9a4 0 13%, transparent 14%), conic-gradient(#8d3a57 0 16.6%, #f9d3de 0 33.3%, #64263c 0 50%, #f3b6cb 0 66.6%, #8d3a57 0 83.3%, #fff3f6 0); box-shadow: 0 8px 18px -6px rgb(53 15 30 / 0.7); animation: wheel-nudge 7s 3s ease-in-out infinite; }
@@ -357,8 +355,6 @@
   .product-info { padding: 18px 18px 8px; }
   .product-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 7px 0 2px; font-size: 0.92rem; }
   .product-info h3 { font-size: 1.3rem; }
-  .steps ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
-  .steps li { padding: 74px 0 26px; }
 }
 
 @media (min-width: 1024px) {
@@ -403,7 +399,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-photo::after, .mini-wheel, .love svg, .tab-bar b, .nail-card::after { animation: none !important; }
-  .vibe-question { animation: none; }
+  .vibe-question, .modal-content:has(> .vibe) { animation: none; }
   .digit > span, .rating-bar i, .vibe-progress i::after, .nail-photo, .nail-photo img, .nail-photo::before, .nail-photo::after { transition: none !important; }
   .nail-card { --turn: 0deg !important; --drop: 0px !important; --shrink: 0 !important; }
 }
@@ -454,3 +450,79 @@
 }
 
 .footer-logo { width: 150px; height: auto; border-radius: 50%; box-shadow: 0 0 0 1px var(--gold); }
+
+/* Salon nails in 10 minutes: a photo of a hand, with the tools and the press-ons moving over it (tenMinuteTimeline.js) */
+.ten { --wine-dark: #3a1222; padding: 52px 0 44px; background: var(--wine-dark); color: #fbe6ec; overflow: clip; }
+.ten h2 { font: 700 clamp(2.1rem, 9.4vw, 3.6rem)/1.02 var(--font-serif); color: #fff; text-align: center; }
+.ten h2 span { display: block; color: #f6dcae; font-style: italic; font-weight: 500; }
+.ten-stage { position: relative; margin: 10px -16px 0; aspect-ratio: 100 / 122; overflow-x: clip; }
+.ten-hand { position: absolute; inset: -8% 0 auto; aspect-ratio: 85 / 100; }
+.ten-hand > img:first-child { width: 100%; height: 100%; -webkit-mask-image: linear-gradient(transparent 8.5%, #000 26% 88%, transparent); mask-image: linear-gradient(transparent 8.5%, #000 26% 88%, transparent); }
+.ten-hand > :not(:first-child) { position: absolute; pointer-events: none; }
+.ten-nail { transform-origin: 62% 8%; }
+.ten-flip { position: absolute; inset: 0; transform-style: preserve-3d; }
+.ten-flip > div { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.ten-flip > .is-back { transform: rotate3d(-0.5, 0.86, 0, 180deg); }
+/* The shadow sits on the still photo, so a flip doesn't redraw it */
+.ten-flip img { width: 100%; height: 100%; filter: drop-shadow(0 5px 6px rgb(20 2 9 / 0.55)); }
+.ten-captions { position: absolute; inset: auto 0 2%; display: grid; justify-items: center; pointer-events: none; }
+.ten-captions span { grid-area: 1 / 1; padding: 5px 17px 7px; border-radius: 99px; background: #f3bcc6; color: #561429; font: italic 600 1.08rem/1.2 var(--font-serif); opacity: 0; }
+.ten-nail.is-1 { left: 13.31%; top: 32.94%; width: 16.4%; aspect-ratio: 0.8168; }
+.ten-nail.is-2 { left: 19.71%; top: 51%; width: 17.72%; aspect-ratio: 0.8486; }
+.ten-nail.is-3 { left: 35.15%; top: 59.94%; width: 17.94%; aspect-ratio: 0.9173; }
+.ten-nail.is-4 { left: 60.59%; top: 60.38%; width: 15.81%; aspect-ratio: 1.0337; }
+.ten-gleam { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--shape) center / 100% 100%; mask: var(--shape) center / 100% 100%; }
+.ten-gleam b { position: absolute; inset: -30% auto -30% 0; width: 45%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent); transform: translateX(-130%); }
+.ten-bead { position: absolute; left: 34%; top: 32%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 64% 28%, #fff 9%, #ff9fc0 26%, #f2598f 75%); box-shadow: 0 2px 4px rgb(120 20 60 / 0.45); opacity: 0; }
+/* These start at the picture's corner; the film moves them */
+.ten-pusher { left: -1%; top: -36.6%; width: 6.4%; transform-origin: 16% 99%; opacity: 0; filter: drop-shadow(-3px -5px 4px rgb(20 2 9 / 0.4)); }
+.ten-buffer { left: -8.5%; top: -10.2%; width: 17%; opacity: 0; filter: drop-shadow(0 7px 7px rgb(20 2 9 / 0.5)); }
+.ten-glue { left: -2.4%; top: -34.5%; width: 12%; transform-origin: 20% 100%; opacity: 0; filter: drop-shadow(0 7px 7px rgb(20 2 9 / 0.5)); }
+.ten-drop { left: -1.6%; top: -1.6%; width: 3.2%; aspect-ratio: 0.8; border-radius: 50% 50% 50% 50% / 65% 65% 38% 38%; background: linear-gradient(120deg, #ffd3e1, #f2598f); opacity: 0; }
+.ten-pulse { width: 24%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #f6dcae; opacity: 0; }
+.ten-pulse.is-1 { left: 9%; top: 30.6%; }
+.ten-pulse.is-2 { left: 16%; top: 48.9%; }
+.ten-pulse.is-3 { left: 31.5%; top: 57.8%; }
+.ten-pulse.is-4 { left: 56%; top: 56.5%; }
+.ten-spark { width: 9%; aspect-ratio: 1; background: #ffe9bd; clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); opacity: 0; }
+.ten-spark.is-1 { left: 20%; top: 33%; }
+.ten-spark.is-2 { left: 27%; top: 51.5%; }
+.ten-spark.is-3 { left: 43%; top: 60%; }
+.ten-spark.is-4 { left: 67%; top: 60%; }
+.ten-spark.is-5 { left: 10%; top: 45%; }
+.ten-spark.is-6 { left: 29%; top: 52%; }
+.ten-spark.is-7 { left: 34%; top: 71%; }
+.ten-spark.is-8 { left: 70%; top: 61%; }
+.ten-clock { position: absolute; left: 4%; top: 1%; width: 22%; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; color: #fff; }
+.ten-clock svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; fill: none; stroke: rgb(246 220 174 / 0.22); stroke-width: 3; }
+.ten-clock .ten-ring { stroke: #f0cf95; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; }
+.ten-clock b { font: 700 2.4rem/0.9 var(--font-serif); font-variant-numeric: lining-nums; }
+.ten-clock span { font-size: 0.86rem; font-weight: 600; color: #f6dcae; }
+.ten-pause { position: absolute; right: 12px; top: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(35 9 20 / 0.62); color: #fff; }
+.ten-pause svg { width: 18px; height: 18px; fill: currentColor; }
+/* Phone: three tabs, with the words of the step that is playing */
+.ten ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 6px; margin-top: 6px; }
+.ten li { display: contents; }
+.ten li > button { grid-row: 1; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 4px 0; color: #fbe6ec; }
+.ten li > button > i { position: relative; display: grid; place-items: center; width: 42px; height: 58px; border-radius: var(--nail); overflow: hidden; background: rgb(246 220 174 / 0.16); box-shadow: inset 0 0 0 1.5px #d6b477; }
+.ten-fill { position: absolute; inset: 0; background: linear-gradient(100deg, #d8487c, #c23a6b 45%, #9c2653); transform: scaleY(0); transform-origin: bottom; }
+.ten li b { position: relative; font: 700 1.3rem/1 var(--font-serif); font-variant-numeric: lining-nums; color: #fff; text-shadow: 0 1px 5px var(--velvet); }
+.ten li h3 { font: 700 1.02rem/1.2 var(--font-serif); }
+.ten li.is-on h3 { color: #f6dcae; }
+.ten li p { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; line-height: 1.55; text-align: center; text-wrap: pretty; visibility: hidden; opacity: 0; }
+.ten li.is-on p { visibility: visible; opacity: 1; transition: opacity 0.4s; }
+.ten-note { margin-top: 20px; padding-top: 18px; border-top: 1px solid rgb(214 180 119 / 0.45); font-size: 0.95rem; text-align: center; text-wrap: balance; }
+@media (min-width: 640px) { .ten-hand > img:first-child { -webkit-mask-image: linear-gradient(transparent 8.5%, #000 26% 88%, transparent), linear-gradient(90deg, #000 78%, transparent); mask-image: linear-gradient(transparent 8.5%, #000 26% 88%, transparent), linear-gradient(90deg, #000 78%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } .ten-stage { width: 100%; max-width: 560px; margin-inline: auto; } .ten ol, .ten-note { max-width: 620px; margin-inline: auto; } .ten-clock b { font-size: 3.6rem; } }
+@media (min-width: 1024px) {
+  .ten { padding: 70px 0; }
+  .ten .container-custom { display: grid; grid-template-columns: 1fr 1.05fr; grid-template-rows: auto auto 1fr; column-gap: 64px; }
+  .ten h2 { grid-column: 1; align-self: end; margin-top: 30px; text-align: left; }
+  .ten-stage { grid-column: 2; grid-row: 1 / 4; margin: 0; max-width: 600px; }
+  .ten ol { grid-column: 1; display: block; margin: 30px 0 0; }
+  .ten li { display: grid; padding: 0 0 22px; opacity: 0.76; transition: opacity 0.4s; }
+  .ten li.is-on { opacity: 1; }
+  .ten li > button { grid-template-columns: auto 1fr; justify-items: start; gap: 20px; padding: 0; text-align: left; }
+  .ten li h3 { padding-top: 4px; font-size: 1.35rem; }
+  .ten li p { grid-column: 1; margin: -26px 0 0 62px; text-align: left; visibility: visible; opacity: 1; }
+  .ten-note { grid-column: 1; margin: 0; text-align: left; }
+}
