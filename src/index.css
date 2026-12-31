@@ -1193,3 +1193,9 @@ ul, ol {
 @media (min-width: 1280px) {
   .xl\:text-7xl { font-size: 4.5rem; line-height: 1.05; }
 }
+
+/* Phone header: keep the logo and bag inside the screen */
+@media (max-width: 639px) {
+  .brand-logo-text { font-size: clamp(1rem, 5.6vw, 1.5rem); }
+  .brand-logo-emoji { display: none; }
+}

@@ -2,19 +2,23 @@ import "../config/env.js";
 import express from "express";
 import jwt from "jsonwebtoken";
 import { requireAdmin } from "../middleware/auth.js";
+import { clientIp, passwordLimiter } from "../middleware/limits.js";
 import AdminUser, { hashPassword, verifyPassword } from "../models/AdminUser.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "";
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const MIN_PASSWORD_LENGTH = 12;
+
+const createToken = (username, role) => jwt.sign({ username, role }, JWT_SECRET, { expiresIn: "7d" });
 
 /**
  * Admin Login Endpoint
  * POST /api/admin/login
  * Body: { username, password }
  */
-router.post("/login", async (req, res) => {
+router.post("/login", passwordLimiter, async (req, res) => {
   try {
     const { username, password } = req.body || {};
 
@@ -41,6 +45,7 @@ router.post("/login", async (req, res) => {
     }
 
     if (!isValid) {
+      console.warn("Failed admin login:", JSON.stringify({ username: trimmedUser.slice(0, 80), ip: clientIp(req) }));
       return res.status(401).json({
         success: false,
         message: "Invalid admin username or password"
@@ -48,14 +53,7 @@ router.post("/login", async (req, res) => {
     }
 
     const role = dbAdmin?.role || "admin";
-    const token = jwt.sign(
-      {
-        username: trimmedUser,
-        role
-      },
-      JWT_SECRET,
-      { expiresIn: "7d" }
-    );
+    const token = createToken(trimmedUser, role);
 
     return res.json({
       success: true,
@@ -80,7 +78,7 @@ router.post("/login", async (req, res) => {
  * PUT /api/admin/change-password
  * Body: { currentPassword, newPassword, confirmPassword }
  */
-router.put("/change-password", requireAdmin, async (req, res) => {
+router.put("/change-password", requireAdmin, passwordLimiter, async (req, res) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body || {};
 
@@ -91,10 +89,10 @@ router.put("/change-password", requireAdmin, async (req, res) => {
       });
     }
 
-    if (String(newPassword).length < 6) {
+    if (String(newPassword).length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({
         success: false,
-        message: "New password must be at least 6 characters long."
+        message: `New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`
       });
     }
 
@@ -141,9 +139,11 @@ router.put("/change-password", requireAdmin, async (req, res) => {
       });
     }
 
+    // Every older session has just ended, so this one needs a new token
     return res.json({
       success: true,
-      message: "Password updated successfully!"
+      message: "Password updated successfully!",
+      token: createToken(username, req.admin.role)
     });
   } catch (error) {
     console.error("Change password error:", error);

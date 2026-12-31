@@ -212,10 +212,10 @@ export const Navbar = ({
             className="cursor-pointer flex flex-col items-center lg:items-start select-none group shrink-0"
           >
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="font-serif text-2xl sm:text-3xl font-extrabold tracking-wider text-[#64263C] group-hover:text-[#4E1C2E] transition-colors whitespace-nowrap">
+              <span className="brand-logo-text font-serif text-2xl sm:text-3xl font-extrabold tracking-wider text-[#64263C] group-hover:text-[#4E1C2E] transition-colors whitespace-nowrap">
                 GAMES OF GLOSS
               </span>
-              <span className="text-xl shrink-0">💅🏻</span>
+              <span className="brand-logo-emoji text-xl shrink-0">💅🏻</span>
             </div>
             <span className="text-[10px] tracking-[0.25em] font-sans font-bold uppercase text-[#D6B477] -mt-1 hidden sm:block whitespace-nowrap">
               Luxury Press-On Atelier

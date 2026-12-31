@@ -3,14 +3,7 @@
 // Centralized, persistent catalog management with MongoDB API & dynamic updates
 // ============================================================================
 
-import {
-  fetchProductsFromDb,
-  createProductInDb,
-  updateProductInDb,
-  deleteProductFromDb,
-  clearAllProductsFromDb,
-  seedDemoProductInDb
-} from "../services/api.js";
+import { fetchProductsFromDb } from "../services/api.js";
 
 const STORAGE_KEY = "gog_products_catalog";
 const STORAGE_EVENT = "gog_products_updated";
@@ -24,9 +17,9 @@ export const COQUETTE_AFFAIR_TEMPLATE = {
   name: "Coquette Affair",
   price: 749,
   originalPrice: 1099,
-  image: "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg",
+  image: "/images/coquette_nail.jpg",
   gallery: [
-    "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg"
+    "/images/coquette_nail.jpg"
   ],
   badge: "Viral on Insta",
   rating: 5.0,
@@ -174,123 +167,4 @@ export const subscribeProducts = (callback) => {
     window.removeEventListener(STORAGE_EVENT, handler);
     window.removeEventListener("storage", handler);
   };
-};
-
-/**
- * Add a new product to MongoDB Atlas
- */
-export const addProduct = async (productData) => {
-  try {
-    const created = await createProductInDb(productData);
-    const current = getStoredProducts();
-    const updated = [created, ...current.filter((p) => (p.id || p.customId) !== (created.id || created.customId))];
-    saveStoredProducts(updated);
-    return created;
-  } catch (err) {
-    console.error("Failed to add product to MongoDB, saving locally:", err);
-    // Fallback locally
-    const current = getStoredProducts();
-    const id =
-      productData.id ||
-      productData.name
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "") + `-${Date.now().toString(36)}`;
-
-    const fallbackProduct = {
-      ...productData,
-      id,
-      createdAt: Date.now()
-    };
-    const updated = [fallbackProduct, ...current];
-    saveStoredProducts(updated);
-    return fallbackProduct;
-  }
-};
-
-/**
- * Update an existing product in MongoDB Atlas
- */
-export const updateProduct = async (id, productData) => {
-  try {
-    const updated = await updateProductInDb(id, productData);
-    const current = getStoredProducts();
-    const list = current.map((p) => ((p.id || p.customId) === id ? updated : p));
-    saveStoredProducts(list);
-    return updated;
-  } catch (err) {
-    console.error("Failed to update product in MongoDB, updating locally:", err);
-    const current = getStoredProducts();
-    const index = current.findIndex((p) => (p.id || p.customId) === id);
-    if (index === -1) return null;
-    const localUpdated = { ...current[index], ...productData, updatedAt: Date.now() };
-    const list = [...current];
-    list[index] = localUpdated;
-    saveStoredProducts(list);
-    return localUpdated;
-  }
-};
-
-/**
- * Delete a product from MongoDB Atlas
- */
-export const deleteProduct = async (id) => {
-  try {
-    await deleteProductFromDb(id);
-  } catch (err) {
-    console.warn("Failed to delete from MongoDB:", err.message);
-  }
-  const current = getStoredProducts();
-  const updated = current.filter((p) => (p.id || p.customId) !== id);
-  saveStoredProducts(updated);
-  return updated;
-};
-
-/**
- * Clear all products from MongoDB Atlas
- */
-export const clearAllProducts = async () => {
-  try {
-    await clearAllProductsFromDb();
-  } catch (err) {
-    console.warn("Failed to clear MongoDB:", err.message);
-  }
-  saveStoredProducts([]);
-  return [];
-};
-
-/**
- * Restore Screenshot Template (Coquette Affair) in MongoDB Atlas
- */
-export const restoreCoquetteTemplate = async () => {
-  try {
-    const restored = await seedDemoProductInDb();
-    const list = [restored];
-    saveStoredProducts(list);
-    return list;
-  } catch (err) {
-    console.warn("Failed to seed in MongoDB, restoring locally:", err.message);
-    saveStoredProducts([COQUETTE_AFFAIR_TEMPLATE]);
-    return [COQUETTE_AFFAIR_TEMPLATE];
-  }
-};
-
-/**
- * Duplicate a product
- */
-export const duplicateProduct = async (id) => {
-  const current = getStoredProducts();
-  const target = current.find((p) => (p.id || p.customId) === id);
-  if (!target) return null;
-
-  const cloneData = {
-    ...target,
-    name: `${target.name} (Copy)`
-  };
-  delete cloneData._id;
-  delete cloneData.id;
-  delete cloneData.customId;
-
-  return addProduct(cloneData);
 };

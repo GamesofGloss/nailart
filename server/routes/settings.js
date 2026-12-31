@@ -4,25 +4,52 @@ import { requireAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
 
+const TEXT_LIMITS = {
+  line1: 40,
+  line2: 40,
+  line3: 40,
+  intro: 400,
+  showQuote: 3,
+  quote: 200,
+  quoteName: 60,
+  reviewsTitle: 80,
+  reviewsIntro: 200
+};
+const MAX_REVIEWS = 30;
+
+const cleanText = (value, limit) => (typeof value === "string" ? value.trim().slice(0, limit) : "");
+
+const cleanReview = (review) => ({
+  id: cleanText(review?.id, 40),
+  name: cleanText(review?.name, 60),
+  city: cleanText(review?.city, 60),
+  set: cleanText(review?.set, 80),
+  review: cleanText(review?.review, 600),
+  image: cleanText(review?.image, 1000),
+  rating: Math.min(5, Math.max(1, Math.round(Number(review?.rating)) || 5)),
+  verified: review?.verified === true
+});
+
+const toObject = (map) => (map instanceof Map ? Object.fromEntries(map) : map || {});
+
 const serializeSettings = (doc) => {
   if (!doc) {
     return {
       featuredSet: { ...DEFAULT_FEATURED_SET },
-      collectionCovers: {}
+      collectionCovers: {},
+      homeText: {},
+      reviews: null
     };
   }
-  const coversObj =
-    doc.collectionCovers instanceof Map
-      ? Object.fromEntries(doc.collectionCovers)
-      : doc.collectionCovers || {};
-
   return {
     featuredSet: {
       label: doc.featuredSet?.label || DEFAULT_FEATURED_SET.label,
       title: doc.featuredSet?.title || DEFAULT_FEATURED_SET.title,
       image: doc.featuredSet?.image || DEFAULT_FEATURED_SET.image
     },
-    collectionCovers: coversObj
+    collectionCovers: toObject(doc.collectionCovers),
+    homeText: toObject(doc.homeText),
+    reviews: doc.reviews || null
   };
 };
 
@@ -47,12 +74,12 @@ router.get("/", async (req, res) => {
 });
 
 /**
- * Admin: Update homepage featured set and collection covers
+ * Admin: Update homepage photos, wording and reviews (only what is sent changes)
  * PUT /api/settings or PUT /api/admin/settings
  */
 router.put("/", requireAdmin, async (req, res) => {
   try {
-    const { featuredSet, collectionCovers } = req.body || {};
+    const { featuredSet, collectionCovers, homeText, reviews } = req.body || {};
 
     const existing = await SiteSettings.findOne({ key: "default" });
     const current = serializeSettings(existing);
@@ -83,13 +110,37 @@ router.put("/", requireAdmin, async (req, res) => {
       }
     }
 
+    // A blank text goes back to the built-in wording
+    const nextText = { ...current.homeText };
+    for (const [key, limit] of Object.entries(TEXT_LIMITS)) {
+      if (homeText?.[key] === undefined) continue;
+      const value = cleanText(homeText[key], limit);
+      if (value) nextText[key] = value;
+      else delete nextText[key];
+    }
+
+    let nextReviews = current.reviews;
+    if (reviews === null) {
+      nextReviews = null;
+    } else if (reviews !== undefined) {
+      if (!Array.isArray(reviews) || reviews.length > MAX_REVIEWS) {
+        return res.status(400).json({ success: false, message: `You can show up to ${MAX_REVIEWS} reviews` });
+      }
+      nextReviews = reviews.map(cleanReview);
+      if (nextReviews.some((review) => !review.id || !review.name || !review.review)) {
+        return res.status(400).json({ success: false, message: "Every review needs a name and some text" });
+      }
+    }
+
     const updated = await SiteSettings.findOneAndUpdate(
       { key: "default" },
       {
         $set: {
           key: "default",
           featuredSet: nextFeaturedSet,
-          collectionCovers: nextCovers
+          collectionCovers: nextCovers,
+          homeText: nextText,
+          reviews: nextReviews
         }
       },
       { new: true, upsert: true, runValidators: true }

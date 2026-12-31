@@ -28,9 +28,9 @@ const DEMO_COQUETTE = {
   shortDescription: "Ultra-femme French tip with 3D sculpted pearl bows and crystal halo borders.",
   longDescription:
     "For the girl who believes more is more. Coquette Affair features a crisp white micro-french on sheer baby blush, adorned with oversized 3D pearl ribbon charms and curved Swarovski crystal arches. Unapologetically feminine and dreamlike.",
-  image: "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg",
+  image: "/images/coquette_nail.jpg",
   gallery: [
-    "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg"
+    "/images/coquette_nail.jpg"
   ],
   isAvailable: true,
   inclusions:
@@ -131,7 +131,7 @@ router.post("/", requireAdmin, async (req, res) => {
     const newProduct = new Product({
       ...body,
       customId,
-      image: body.image || body.gallery?.[0] || "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg",
+      image: body.image || body.gallery?.[0] || "/images/coquette_nail.jpg",
       gallery: body.gallery?.length ? body.gallery : [body.image]
     });
 

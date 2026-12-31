@@ -1,11 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Navbar } from "./components/Navbar.jsx";
-import { HeroSection } from "./components/HeroSection.jsx";
-import { FeaturedCollections } from "./components/FeaturedCollections.jsx";
-import { BestsellersSection } from "./components/BestsellersSection.jsx";
-import { BrandStory } from "./components/BrandStory.jsx";
-import { QuizBanner } from "./components/QuizBanner.jsx";
-import { CustomerReviews } from "./components/CustomerReviews.jsx";
+import { HomePage } from "./components/HomePage.jsx";
 import { Footer } from "./components/Footer.jsx";
 import { ShopPage } from "./components/ShopPage.jsx";
 import { AboutSection } from "./components/AboutSection.jsx";
@@ -304,6 +299,7 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const isAdmin = activeTab === "admin"; // the admin fills the page without the shop around it
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   return (
@@ -320,61 +316,35 @@ export function App() {
       )}
 
       {/* Navigation */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={handleTabChange}
-        cartCount={totalCartCount}
-        onOpenCart={() => setCartDrawerOpen(true)}
-        onOpenQuiz={() => setQuizModalOpen(true)}
-        onOpenSizing={() => setSizingModalOpen(true)}
-      />
+      {!isAdmin && (
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={handleTabChange}
+          cartCount={totalCartCount}
+          onOpenCart={() => setCartDrawerOpen(true)}
+          onOpenQuiz={() => setQuizModalOpen(true)}
+          onOpenSizing={() => setSizingModalOpen(true)}
+        />
+      )}
 
       {/* Main Page Routing */}
       <main className="flex-1">
         {activeTab === "home" && (
-          <>
-            {/* 1. Hero Section */}
-            <HeroSection
-              featuredSet={siteSettings?.featuredSet}
-              onOpenQuiz={() => setQuizModalOpen(true)}
-              onExploreShop={() => {
-                setActiveTab("shop");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-            />
-
-            {/* 2. Featured Collections (6 Aesthetic Worlds) */}
-            <FeaturedCollections
-              collectionCovers={siteSettings?.collectionCovers}
-              onSelectCollection={handleSelectCollection}
-              onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
-            />
-
-            {/* 3. Bestsellers Section */}
-            <BestsellersSection
-              products={products}
-              onQuickView={(prod) => setQuickViewProduct(prod)}
-              onAddToCart={handleAddToCart}
-              wishlist={wishlist}
-              onToggleWishlist={handleToggleWishlist}
-              onExploreShop={() => {
-                handleTabChange("shop");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-            />
-
-            {/* 4. Brand Story & 3-Step Process */}
-            <BrandStory
-              onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
-              onOpenQuiz={() => setQuizModalOpen(true)}
-            />
-
-            {/* 5. Find Your Nail Vibe Quiz Pink Banner */}
-            <QuizBanner onOpenQuiz={() => setQuizModalOpen(true)} />
-
-            {/* 6. Customer UGC Testimonials */}
-            <CustomerReviews />
-          </>
+          <HomePage
+            siteSettings={siteSettings}
+            products={products}
+            wishlist={wishlist}
+            onOpenQuiz={() => setQuizModalOpen(true)}
+            onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
+            onExploreShop={() => {
+              handleTabChange("shop");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onSelectCollection={handleSelectCollection}
+            onQuickView={setQuickViewProduct}
+            onAddToCart={handleAddToCart}
+            onToggleWishlist={handleToggleWishlist}
+          />
         )}
 
         {activeTab === "shop" && (
@@ -410,29 +380,38 @@ export function App() {
 
         {activeTab === "admin" && (
           <AdminPortal
-            products={products}
             siteSettings={siteSettings}
             onUpdateSiteSettings={handleUpdateSiteSettings}
-            onRefreshProducts={() => setProducts(getStoredProducts())}
-            onViewProductInStore={(prod) => setQuickViewProduct(prod)}
-            onSwitchToShop={() => {
+            onViewProduct={setQuickViewProduct}
+            onViewJewelleryItem={setQuickViewJewellery}
+            onOpenShop={() => {
               handleTabChange("shop");
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+            onOpenHome={() => {
+              handleTabChange("home");
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+            onOpenJewellery={() => {
+              handleTabChange("jewellery");
+              window.scrollTo({ top: 0, behavior: "instant" });
             }}
           />
         )}
       </main>
 
       {/* Footer */}
-      <Footer
-        setActiveTab={handleTabChange}
-        onOpenQuiz={() => setQuizModalOpen(true)}
-        onOpenSizing={() => setSizingModalOpen(true)}
-        onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
-      />
+      {!isAdmin && (
+        <Footer
+          setActiveTab={handleTabChange}
+          onOpenQuiz={() => setQuizModalOpen(true)}
+          onOpenSizing={() => setSizingModalOpen(true)}
+          onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
+        />
+      )}
 
       {/* Scroll to Top Floating Button */}
-      {showScrollTop && (
+      {showScrollTop && !isAdmin && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           className="fixed bottom-6 right-6 z-40 p-3 rounded-full bg-white/90 text-[#64263C] border border-pink-200 shadow-xl hover:bg-[#64263C] hover:text-white transition-all duration-300"
@@ -534,7 +513,7 @@ export function App() {
 
       {/* 7. Spin the Wheel Promotional Entry Popup */}
       <SpinWheelModal
-        isOpen={spinModalOpen}
+        isOpen={spinModalOpen && !isAdmin}
         onClose={() => setSpinModalOpen(false)}
         onExploreShop={() => {
           setSpinModalOpen(false);
@@ -549,7 +528,7 @@ export function App() {
       />
 
       {/* 8. Floating Spin to Win Trigger Badge (Bottom-Left) */}
-      <SpinLauncherBadge onClick={() => setSpinModalOpen(true)} />
+      {!isAdmin && <SpinLauncherBadge onClick={() => setSpinModalOpen(true)} />}
     </div>
   );
 }

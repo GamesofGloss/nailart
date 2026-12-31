@@ -1,21 +1,25 @@
 import nodemailer from "nodemailer";
 
+const WHATSAPP_DISPLAY = "+91 81781 87385";
+const SHOP_URL = "https://www.gamesofgloss.com";
+
 let cachedTransporter = null;
 
 /**
- * Creates and returns the active nodemailer transporter based on environment config
+ * Returns the mail transporter for the configured provider, or null when none is configured
  */
-async function getTransporter() {
+function getTransporter() {
   if (cachedTransporter) {
     return cachedTransporter;
   }
 
   // 1. Standard custom SMTP configuration
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const port = Number(process.env.SMTP_PORT) || 587;
     cachedTransporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 587,
-      secure: Number(process.env.SMTP_PORT) === 465,
+      port,
+      secure: port === 465,
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS
@@ -36,181 +40,131 @@ async function getTransporter() {
         pass: emailPass
       }
     });
-    return cachedTransporter;
   }
 
-  // 3. Fallback / Test Account: create Ethereal test transporter for local development
-  try {
-    const testAccount = await nodemailer.createTestAccount();
-    cachedTransporter = nodemailer.createTransport({
-      host: "smtp.ethereal.email",
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass
-      }
-    });
-    console.log("📧 Notice: Using Ethereal test mail transport. To send live emails, set EMAIL_USER & EMAIL_PASS in server/.env");
-    return cachedTransporter;
-  } catch (err) {
-    console.warn("Could not create test mail account:", err.message);
-    return null;
-  }
+  return cachedTransporter;
 }
 
-/**
- * Sends the Spin the Wheel prize & coupon code email to the winner
- */
-export async function sendSpinRewardEmail({
-  email,
-  result = "10% off on Cart Value",
-  couponCode = "GLOSS10",
-  fullName = ""
-}) {
-  if (!email) return { success: false, reason: "No email provided" };
+const escapeHtml = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
+  );
 
-  try {
-    const transporter = await getTransporter();
-    if (!transporter) {
-      console.warn("No mail transporter available. Skipping email dispatch.");
-      return { success: false, reason: "No mail service configured" };
-    }
+function buildSpinResultEmail({ fullName, result, condition, couponCode, couponExpiresAt }) {
+  // Anyone can enter someone else's email, so a "name" holding a link or a message is left out
+  const name = /^[\p{L}\p{M}' -]{1,40}$/u.test(fullName.trim()) ? fullName.trim() : "Gloss Babe";
+  const isWin = Boolean(couponCode);
 
-    const senderAddress =
-      process.env.EMAIL_FROM ||
-      process.env.EMAIL_USER ||
-      `"Games of Gloss" <noreply@gamesofgloss.com>`;
+  const expiry =
+    couponExpiresAt &&
+    couponExpiresAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
+  const terms = `${condition}. Valid until ${expiry}. One code per order, single use.`;
 
-    const greetingName = fullName ? fullName.trim() : "Gloss Babe";
+  const subject = isWin
+    ? `Your Games of Gloss reward: ${result}`
+    : "Your Games of Gloss spin result";
+  const heading = isWin ? `Hey ${name}, you've won! ✨` : `Hey ${name}, thank you for spinning! 💖`;
+  const intro = isWin
+    ? "Here is the reward you unlocked on our lucky wheel:"
+    : "Luck wasn't on this spin, but we're so glad you stopped by. Here is your result:";
+  const closing = isWin
+    ? `To redeem, send us this code on WhatsApp at ${WHATSAPP_DISPLAY} when you place your order.`
+    : "Our handcrafted press-on nails and jewellery are waiting whenever you're ready for a little gloss.";
 
-    const htmlContent = `
-<!DOCTYPE html>
-<html>
+  const text = [
+    heading,
+    "",
+    intro,
+    result,
+    ...(isWin ? [`Code: ${couponCode}`, terms] : []),
+    "",
+    closing,
+    "",
+    `Visit the shop: ${SHOP_URL}`
+  ].join("\n");
+
+  const couponHtml = isWin
+    ? `
+                <div style="background-color: #FFFFFF; border: 1px solid #F8D7DA; border-radius: 10px; display: inline-block; padding: 10px 24px; margin-top: 12px;">
+                  <span style="font-size: 11px; color: #6F676A; display: block; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px;">Your Code</span>
+                  <span style="font-size: 20px; font-weight: bold; color: #7A1426; letter-spacing: 3px; font-family: monospace;">${escapeHtml(couponCode)}</span>
+                </div>
+                <p style="margin: 12px 0 0 0; color: #5A5255; font-size: 13px; line-height: 1.5;">${escapeHtml(terms)}</p>`
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Games of Gloss Lucky Draw Reward!</title>
+  <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #FDF1F3; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #242124;">
   <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FDF1F3; padding: 30px 10px;">
     <tr>
       <td align="center">
-        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 540px; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 30px rgba(122, 20, 38, 0.08); border: 1px solid #F8D7DA;">
-          
-          <!-- Header Banner -->
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 540px; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #F8D7DA;">
           <tr>
-            <td align="center" style="background: linear-gradient(135deg, #7A1426 0%, #540D1A 100%); padding: 32px 24px;">
-              <h1 style="margin: 0; color: #FFFFFF; font-family: Georgia, serif; font-size: 26px; font-weight: bold; letter-spacing: 2px;">
-                GAMES OF GLOSS 💅🏻
-              </h1>
-              <p style="margin: 6px 0 0 0; color: #F3B6CB; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">
-                A Little Gloss. A Lot of Glam.
-              </p>
+            <td align="center" style="background-color: #7A1426; padding: 32px 24px;">
+              <h1 style="margin: 0; color: #FFFFFF; font-family: Georgia, serif; font-size: 26px; font-weight: bold; letter-spacing: 2px;">GAMES OF GLOSS 💅🏻</h1>
+              <p style="margin: 6px 0 0 0; color: #F3B6CB; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">A Little Gloss. A Lot of Glam.</p>
             </td>
           </tr>
-
-          <!-- Main Body -->
           <tr>
             <td style="padding: 32px 28px; text-align: center;">
-              <span style="display: inline-block; background-color: #FDF1F3; color: #7A1426; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; padding: 5px 14px; border-radius: 20px; border: 1px solid #F8D7DA; margin-bottom: 12px;">
-                🎉 Spin the Wheel Winner
-              </span>
-
-              <h2 style="margin: 0 0 10px 0; color: #7A1426; font-family: Georgia, serif; font-size: 22px; font-weight: bold;">
-                Hey ${greetingName}, You've Won! ✨
-              </h2>
-
-              <p style="margin: 0 0 24px 0; color: #5A5255; font-size: 14px; line-height: 1.5;">
-                Thank you for playing our lucky spin wheel! Here is your exclusive reward unlocked specially for your visit:
-              </p>
-
-              <!-- Prize Highlight Box -->
+              <h2 style="margin: 0 0 10px 0; color: #7A1426; font-family: Georgia, serif; font-size: 22px; font-weight: bold;">${escapeHtml(heading)}</h2>
+              <p style="margin: 0 0 24px 0; color: #5A5255; font-size: 14px; line-height: 1.5;">${escapeHtml(intro)}</p>
               <div style="background-color: #FFF6F7; border: 2px dashed #7A1426; border-radius: 16px; padding: 22px 16px; margin: 0 auto 24px auto;">
-                <div style="font-size: 13px; color: #7A1426; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;">
-                  Your Unlocked Prize
-                </div>
-                <div style="font-size: 24px; font-family: Georgia, serif; color: #7A1426; font-weight: bold; margin-bottom: 12px;">
-                  ${result}
-                </div>
-
-                ${
-                  couponCode
-                    ? `
-                <div style="background-color: #FFFFFF; border: 1px solid #F8D7DA; border-radius: 10px; display: inline-block; padding: 10px 24px; margin-top: 6px;">
-                  <span style="font-size: 11px; color: #8E8688; display: block; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px;">Coupon Code</span>
-                  <span style="font-size: 20px; font-weight: bold; color: #7A1426; letter-spacing: 3px; font-family: monospace;">${couponCode}</span>
-                </div>
-                `
-                    : ""
-                }
+                <div style="font-size: 13px; color: #7A1426; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;">Your Spin Result</div>
+                <div style="font-size: 24px; font-family: Georgia, serif; color: #7A1426; font-weight: bold;">${escapeHtml(result)}</div>${couponHtml}
               </div>
-
-              <!-- How to Redeem -->
-              <div style="text-align: left; background-color: #FDFBFA; border-radius: 12px; padding: 16px; margin-bottom: 26px; border: 1px solid #F0EAE8;">
-                <div style="font-weight: 700; font-size: 12px; color: #7A1426; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
-                  ✨ How to Redeem Your Reward:
-                </div>
-                <ul style="margin: 0; padding-left: 20px; color: #5A5255; font-size: 13px; line-height: 1.6;">
-                  <li>Apply code <strong>${couponCode}</strong> during checkout on our online store.</li>
-                  <li>Or send us a screenshot on our WhatsApp Concierge at <strong>+91 81781 87385</strong>.</li>
-                  <li>Valid on all handcrafted press-on nails and dazzling fine jewellery.</li>
-                </ul>
-              </div>
-
-              <!-- CTA Button -->
-              <a href="https://gamesofgloss.com" target="_blank" style="display: inline-block; background-color: #7A1426; color: #FFFFFF; font-weight: bold; font-size: 14px; text-decoration: none; padding: 14px 34px; border-radius: 30px; box-shadow: 0 4px 15px rgba(122, 20, 38, 0.25);">
-                Shop Now & Claim Reward 💅🏻
-              </a>
+              <p style="margin: 0 0 26px 0; color: #5A5255; font-size: 14px; line-height: 1.6;">${escapeHtml(closing)}</p>
+              <a href="${SHOP_URL}" target="_blank" style="display: inline-block; background-color: #7A1426; color: #FFFFFF; font-weight: bold; font-size: 14px; text-decoration: none; padding: 14px 34px; border-radius: 30px;">Visit the Shop 💅🏻</a>
             </td>
           </tr>
-
-          <!-- Footer -->
           <tr>
             <td style="background-color: #FDF1F3; padding: 20px; text-align: center; border-top: 1px solid #F8D7DA;">
-              <p style="margin: 0 0 6px 0; color: #7A1426; font-size: 12px; font-weight: 600;">
-                Games of Gloss • Handcrafted Luxury Press-On Nails & Fine Jewellery
-              </p>
-              <p style="margin: 0; color: #8E8688; font-size: 11px;">
-                WhatsApp Concierge: +91 81781 87385 | Instagram: @games_of_gloss
-              </p>
+              <p style="margin: 0 0 6px 0; color: #7A1426; font-size: 12px; font-weight: 600;">Games of Gloss • Handcrafted Press-On Nails & Jewellery</p>
+              <p style="margin: 0; color: #6F676A; font-size: 11px;">WhatsApp: ${WHATSAPP_DISPLAY} | Instagram: @games_of_gloss</p>
             </td>
           </tr>
-
         </table>
       </td>
     </tr>
   </table>
 </body>
-</html>
-    `;
+</html>`;
 
-    const info = await transporter.sendMail({
-      from: senderAddress,
-      to: email,
-      subject: `✨ Your Lucky Reward: ${result} (Code: ${couponCode}) | Games of Gloss`,
-      html: htmlContent
-    });
-
-    console.log(`✅ Spin reward email sent to ${email} (MessageId: ${info.messageId})`);
-    if (nodemailer.getTestMessageUrl && info) {
-      const previewUrl = nodemailer.getTestMessageUrl(info);
-      if (previewUrl) {
-        console.log(`🔗 Ethereal Email Preview: ${previewUrl}`);
-      }
-    }
-
-    return {
-      success: true,
-      messageId: info.messageId,
-      previewUrl: nodemailer.getTestMessageUrl ? nodemailer.getTestMessageUrl(info) : null
-    };
-  } catch (error) {
-    console.error("Error sending spin reward email:", error.message);
-    return {
-      success: false,
-      error: error.message
-    };
-  }
+  return { subject, text, html };
 }
 
+/**
+ * Emails a visitor their spin result. A coupon code marks the result as a win.
+ * Never throws: a mail failure must not fail the spin itself.
+ */
+export async function sendSpinResultEmail({ email, fullName = "", result, condition, couponCode, couponExpiresAt }) {
+  try {
+    const transporter = getTransporter();
+    if (!transporter) {
+      console.warn("Spin result email skipped: no mail provider configured (set EMAIL_USER and EMAIL_PASS, or SMTP_*).");
+      return { success: false, error: "No mail provider configured" };
+    }
+
+    const info = await transporter.sendMail({
+      from:
+        process.env.EMAIL_FROM ||
+        process.env.EMAIL_USER ||
+        process.env.GMAIL_USER ||
+        '"Games of Gloss" <noreply@gamesofgloss.com>',
+      to: { name: "", address: email },
+      ...buildSpinResultEmail({ fullName, result, condition, couponCode, couponExpiresAt })
+    });
+
+    console.log(`Spin result email sent (MessageId: ${info.messageId})`);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error("Error sending spin result email:", error.message);
+    return { success: false, error: error.message };
+  }
+}

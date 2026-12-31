@@ -1,11 +1,13 @@
 import React from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { FEATURED_COLLECTIONS } from "../data/products.js";
+import { EditSpot } from "./EditSpot.jsx";
 
 export const FeaturedCollections = ({
   onSelectCollection,
   onOpenCustomOrder,
-  collectionCovers = {}
+  collectionCovers = {},
+  onEdit
 }) => {
   return (
     <section className="py-16 sm:py-24 bg-[#FFF9F5] border-t border-pink-100">
@@ -40,7 +42,8 @@ export const FeaturedCollections = ({
               className="group cursor-pointer rounded-3xl overflow-hidden bg-white border border-pink-200/80 shadow-md hover:shadow-2xl transition-all duration-500 hover:-translate-y-1.5 flex flex-col justify-between"
             >
               {/* Image Frame */}
-              <div className="relative w-full overflow-hidden bg-pink-50" style={{ height: "260px" }}>
+              <div data-edit={coll.id} className="relative w-full overflow-hidden bg-pink-50" style={{ height: "260px" }}>
+                <EditSpot id={coll.id} name={coll.title} label="Change photo" onEdit={onEdit} />
                 <img
                   src={collectionCovers?.[coll.id] || coll.image}
                   alt={coll.title}

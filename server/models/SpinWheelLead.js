@@ -13,6 +13,13 @@ const SpinWheelLeadSchema = new mongoose.Schema(
       default: "",
       trim: true
     },
+    // Plain 10-digit number, so +91, 0 and spaces can't be used to spin twice.
+    // Missing on leads saved before this limit existed, which the sparse index skips.
+    phoneKey: {
+      type: String,
+      unique: true,
+      sparse: true
+    },
     email: {
       type: String,
       required: [true, "Email address is required"],
@@ -28,6 +35,18 @@ const SpinWheelLeadSchema = new mongoose.Schema(
       type: String,
       default: "Better Luck Next Time!"
     },
+    condition: {
+      type: String,
+      default: ""
+    },
+    // Left unset for losing spins: the sparse unique index skips missing values, not empty ones
+    couponCode: {
+      type: String,
+      unique: true,
+      sparse: true
+    },
+    couponExpiresAt: Date,
+    couponRedeemedAt: Date,
     consent: {
       type: Boolean,
       default: true

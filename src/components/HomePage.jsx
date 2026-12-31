@@ -1,0 +1,49 @@
+import React from "react";
+import { HeroSection } from "./HeroSection.jsx";
+import { FeaturedCollections } from "./FeaturedCollections.jsx";
+import { BestsellersSection } from "./BestsellersSection.jsx";
+import { BrandStory } from "./BrandStory.jsx";
+import { QuizBanner } from "./QuizBanner.jsx";
+import { CustomerReviews } from "./CustomerReviews.jsx";
+
+// Used by the shop and by the admin's homepage editor, so both always show the same page.
+// onEdit is only passed by the editor.
+export const HomePage = ({
+  siteSettings,
+  products,
+  wishlist,
+  onOpenQuiz,
+  onOpenCustomOrder,
+  onExploreShop,
+  onSelectCollection,
+  onQuickView,
+  onAddToCart,
+  onToggleWishlist,
+  onEdit
+}) => (
+  <>
+    <HeroSection
+      siteSettings={siteSettings}
+      onOpenQuiz={onOpenQuiz}
+      onExploreShop={onExploreShop}
+      onEdit={onEdit}
+    />
+    <FeaturedCollections
+      collectionCovers={siteSettings?.collectionCovers}
+      onSelectCollection={onSelectCollection}
+      onOpenCustomOrder={onOpenCustomOrder}
+      onEdit={onEdit}
+    />
+    <BestsellersSection
+      products={products}
+      onQuickView={onQuickView}
+      onAddToCart={onAddToCart}
+      wishlist={wishlist}
+      onToggleWishlist={onToggleWishlist}
+      onExploreShop={onExploreShop}
+    />
+    <BrandStory onOpenCustomOrder={onOpenCustomOrder} onOpenQuiz={onOpenQuiz} />
+    <QuizBanner onOpenQuiz={onOpenQuiz} />
+    <CustomerReviews siteSettings={siteSettings} onEdit={onEdit} />
+  </>
+);

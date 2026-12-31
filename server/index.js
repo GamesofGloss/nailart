@@ -18,8 +18,7 @@ const MONGODB_URI = process.env.MONGODB_URI;
 
 // Middlewares
 app.use(cors());
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+app.use(express.json({ limit: "1mb" })); // photos don't come this way, see routes/upload.js
 
 // Routes
 app.use("/api/auth", authRoutes);
@@ -41,6 +40,17 @@ app.get("/api/health", (req, res) => {
     database: mongoose.connection.readyState === 1 ? "connected" : "connecting/disconnected",
     imagekit: !!process.env.IMAGEKIT_PUBLIC_KEY,
     timestamp: new Date().toISOString()
+  });
+});
+
+// Errors no route handled, such as a request that is too big
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || 500;
+  if (status >= 500) console.error("Unhandled error:", err);
+  return res.status(status).json({
+    success: false,
+    message: status === 413 ? "That's too much to save at once." : "Something went wrong. Please try again."
   });
 });
 
@@ -73,9 +83,9 @@ async function seedDefaultIfEmpty() {
         shortDescription: "Ultra-femme French tip with 3D sculpted pearl bows and crystal halo borders.",
         longDescription:
           "For the girl who believes more is more. Coquette Affair features a crisp white micro-french on sheer baby blush, adorned with oversized 3D pearl ribbon charms and curved Swarovski crystal arches. Unapologetically feminine and dreamlike.",
-        image: "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg",
+        image: "/images/coquette_nail.jpg",
         gallery: [
-          "https://ik.imagekit.io/nrbbmx019/gamesofgloss/products/coquette_nail.jpg"
+          "/images/coquette_nail.jpg"
         ],
         isAvailable: true,
         inclusions:

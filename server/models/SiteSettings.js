@@ -34,6 +34,17 @@ const SiteSettingsSchema = new mongoose.Schema(
       type: Map,
       of: String,
       default: () => ({})
+    },
+    // Wording the admin has changed; anything missing uses the site's built-in text
+    homeText: {
+      type: Map,
+      of: String,
+      default: () => ({})
+    },
+    // null means the built-in reviews; checked in routes/settings.js
+    reviews: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null
     }
   },
   {

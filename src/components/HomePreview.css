@@ -1,0 +1,58 @@
+@media (max-width: 700px) { html:has(.home-preview) { scrollbar-width: none; } }
+.home-preview { cursor: default; }
+.home-preview :is(button, a):not(.edit-spot, .add-review), .home-preview .cursor-pointer { cursor: default; }
+.home-preview [data-edit] { scroll-margin-top: 122px; isolation: isolate; }
+.home-preview .edit-spot {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  padding: 14px;
+  border: 3px dashed #f1d9ab;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.home-preview .edit-spot span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: #fff;
+  color: #64263c;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px -6px rgb(42 16 26 / 0.6);
+}
+.home-preview .edit-spot svg { width: 17px; height: 17px; }
+.home-preview .edit-spot:hover { background: rgb(100 38 60 / 0.25); }
+.home-preview .edit-spot:focus-visible, .home-preview .add-review:focus-visible { outline: 4px solid #d6b477; outline-offset: -4px; }
+
+/* Around loose text the button sits on the bottom edge, with a little room so it never hides words */
+.home-preview [data-edit]:has(> .is-text) { padding-bottom: 14px; }
+.home-preview .edit-spot.is-text { inset: -10px -8px -14px; align-items: flex-end; justify-content: center; padding: 0; border-color: #d6a9b9; border-radius: 20px; }
+.home-preview .edit-spot.is-text span { min-height: 38px; margin-bottom: -20px; border: 1px solid #e3c3cf; }
+.home-preview .edit-spot.is-text:hover { background: rgb(100 38 60 / 0.06); }
+.home-preview .edit-spot.is-card { align-items: flex-end; justify-content: center; padding: 0; border-color: #d6a9b9; }
+.home-preview .edit-spot.is-card span { min-height: 34px; margin-bottom: -18px; padding: 0 14px; border: 1px solid #e3c3cf; }
+.home-preview .edit-spot.is-card:hover { background: rgb(100 38 60 / 0.06); }
+
+.home-preview .add-review {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  margin-bottom: 24px;
+  border: 2px dashed #64263c;
+  border-radius: 20px;
+  background: #fce7f0;
+  color: #64263c;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}

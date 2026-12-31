@@ -1,63 +1,66 @@
 import express from "express";
 import SpinWheelLead from "../models/SpinWheelLead.js";
 import { requireAdmin } from "../middleware/auth.js";
+import { clientIp, spinLimiter } from "../middleware/limits.js";
+import { sendSpinResultEmail } from "../services/mailService.js";
+import { COUPON_VALID_DAYS, createCouponCode, pickPrize } from "../config/spinPrizes.js";
 
 const router = express.Router();
 
-// Email and Phone validation regex
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_REGEX = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{7,15}$/;
+const MAX_NAME_LENGTH = 80;
+const MAX_EMAIL_LENGTH = 254;
 
-/**
- * Public: Check if email has already spun the wheel
- * GET /api/spin-leads/check?email=...
- */
-router.get("/check", async (req, res) => {
-  try {
-    const email = String(req.query.email || "").trim().toLowerCase();
-    if (!email) {
-      return res.status(400).json({
-        success: false,
-        message: "Email is required to check eligibility."
-      });
+async function saveLeadWithPrize(contact) {
+  // Picked here, never taken from the request
+  const prize = pickPrize();
+  const fields = { ...contact, result: prize.result, condition: prize.condition };
+  if (prize.isLoss) return SpinWheelLead.create(fields);
+
+  const couponExpiresAt = new Date(Date.now() + COUPON_VALID_DAYS * 24 * 60 * 60 * 1000);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await SpinWheelLead.create({ ...fields, couponCode: createCouponCode(), couponExpiresAt });
+    } catch (error) {
+      const codeTaken = error.code === 11000 && error.keyPattern?.couponCode;
+      if (!codeTaken || attempt === 5) throw error;
     }
-
-    const existingLead = await SpinWheelLead.findOne({ email });
-    if (existingLead) {
-      return res.json({
-        success: true,
-        alreadySpun: true,
-        message: "You have already spun the wheel!",
-        result: existingLead.result,
-        leadId: existingLead._id
-      });
-    }
-
-    return res.json({
-      success: true,
-      alreadySpun: false,
-      message: "Eligible to spin the wheel."
-    });
-  } catch (error) {
-    console.error("Check spin eligibility error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to verify spin eligibility."
-    });
   }
+}
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Reduces any way of writing an Indian mobile number to its 10 digits, or "" if it isn't one */
+function toPhoneKey(phone) {
+  const digits = phone.replace(/\D/g, "").replace(/^(?:0091|91|0)(?=\d{10}$)/, "");
+  return /^[6-9]\d{9}$/.test(digits) ? digits : "";
+}
+
+const formatLead = (lead) => ({
+  id: lead._id.toString(),
+  fullName: lead.fullName || "—",
+  phoneNumber: lead.phoneNumber,
+  email: lead.email,
+  source: lead.source || "Spin the Wheel",
+  result: lead.result || "Better Luck Next Time!",
+  condition: lead.condition || "",
+  couponCode: lead.couponCode || "",
+  couponExpiresAt: lead.couponExpiresAt || null,
+  couponRedeemedAt: lead.couponRedeemedAt || null,
+  consent: lead.consent,
+  createdAt: lead.createdAt
 });
 
 /**
  * Public: Submit visitor contact info and claim spin
  * POST /api/spin-leads
  */
-router.post("/", async (req, res) => {
+router.post("/", spinLimiter, async (req, res) => {
   try {
-    const { fullName = "", phoneNumber = "", email = "", consent = true, result = "Surprise Lucky Gift (Sent via Email)" } = req.body;
+    const { fullName = "", phoneNumber = "", email = "", consent = true } = req.body || {};
 
     const trimmedPhone = String(phoneNumber || "").trim();
     const trimmedEmail = String(email || "").trim().toLowerCase();
-    const trimmedName = String(fullName || "").trim();
+    const trimmedName = String(fullName || "").trim().slice(0, MAX_NAME_LENGTH);
 
     // 1. Mandatory field checks (Email is primary identifier)
     if (!trimmedEmail) {
@@ -68,55 +71,54 @@ router.post("/", async (req, res) => {
     }
 
     // 2. Format validation
-    if (!EMAIL_REGEX.test(trimmedEmail)) {
+    // Length first: this pattern takes minutes on a very long crafted email
+    if (trimmedEmail.length > MAX_EMAIL_LENGTH || !EMAIL_REGEX.test(trimmedEmail)) {
       return res.status(400).json({
         success: false,
         message: "Please enter a valid email address (e.g. name@example.com)."
       });
     }
 
-    // If phone number is provided, validate it; otherwise it's optional
-    if (trimmedPhone) {
-      const digitsOnly = trimmedPhone.replace(/\D/g, "");
-      if (digitsOnly.length < 8 || digitsOnly.length > 15 || !PHONE_REGEX.test(trimmedPhone)) {
-        return res.status(400).json({
-          success: false,
-          message: "Please enter a valid phone number."
-        });
-      }
+    const phoneKey = toPhoneKey(trimmedPhone);
+    if (!phoneKey) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid 10-digit Indian mobile number."
+      });
     }
 
     // 3. Strict returning visitor check against database (No duplicates allowed)
-    const existing = await SpinWheelLead.findOne({ email: trimmedEmail });
+    const existing = await SpinWheelLead.findOne({ $or: [{ email: trimmedEmail }, { phoneKey }] });
     if (existing) {
       return res.status(409).json({
         success: false,
         alreadySpun: true,
-        message: "You have already spun the wheel!",
-        result: existing.result,
-        leadId: existing._id
+        message: "You have already spun the wheel!"
       });
     }
 
     // 4. Save unique email lead to MongoDB
-    const lead = new SpinWheelLead({
+    const saved = await saveLeadWithPrize({
       fullName: trimmedName,
-      phoneNumber: trimmedPhone,
+      phoneNumber: phoneKey,
+      phoneKey,
       email: trimmedEmail,
       source: "Spin the Wheel",
-      result: result || "Surprise Lucky Gift (Sent via Email)",
       consent: Boolean(consent),
-      ipAddress: req.ip || req.headers["x-forwarded-for"] || ""
+      ipAddress: clientIp(req)
     });
 
-    const saved = await lead.save();
+    // Not awaited: a slow mail server should not hold up the wheel
+    sendSpinResultEmail(saved);
 
     return res.status(201).json({
       success: true,
       alreadySpun: false,
-      message: "Spin registered successfully! Reward sent to email.",
+      message: "Spin registered successfully!",
       result: saved.result,
-      leadId: saved._id
+      condition: saved.condition,
+      couponCode: saved.couponCode,
+      couponExpiresAt: saved.couponExpiresAt
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -146,37 +148,40 @@ router.get("/", requireAdmin, async (req, res) => {
     const sortOrder = req.query.sortOrder === "asc" ? 1 : -1;
     const sortBy = req.query.sortBy || "createdAt";
 
-    let query = {};
+    const query = {};
+    const now = new Date();
+    if (req.query.status === "ready") {
+      Object.assign(query, {
+        couponCode: { $exists: true },
+        couponRedeemedAt: { $exists: false },
+        couponExpiresAt: { $gt: now }
+      });
+    } else if (req.query.status === "finished") {
+      query.$and = [
+        { couponCode: { $exists: true } },
+        { $or: [{ couponRedeemedAt: { $exists: true } }, { couponExpiresAt: { $lte: now } }] }
+      ];
+    }
     if (search) {
       const searchRegex = new RegExp(search.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&"), "i");
-      query = {
-        $or: [
-          { fullName: searchRegex },
-          { phoneNumber: searchRegex },
-          { email: searchRegex }
-        ]
-      };
+      query.$or = [
+        { fullName: searchRegex },
+        { phoneNumber: searchRegex },
+        { email: searchRegex },
+        { couponCode: searchRegex }
+      ];
     }
 
     const totalCount = await SpinWheelLead.countDocuments(query);
     const totalPages = Math.ceil(totalCount / limit) || 1;
 
     const leads = await SpinWheelLead.find(query)
-      .sort({ [sortBy]: sortOrder })
+      .sort({ [sortBy]: sortOrder, _id: sortOrder }) // _id keeps pages stable when dates tie
       .skip((page - 1) * limit)
       .limit(limit)
       .lean();
 
-    const formatted = leads.map((lead) => ({
-      id: lead._id.toString(),
-      fullName: lead.fullName || "—",
-      phoneNumber: lead.phoneNumber,
-      email: lead.email,
-      source: lead.source || "Spin the Wheel",
-      result: lead.result || "Better Luck Next Time!",
-      consent: lead.consent,
-      createdAt: lead.createdAt
-    }));
+    const formatted = leads.map(formatLead);
 
     return res.json({
       success: true,
@@ -204,14 +209,18 @@ router.get("/export", requireAdmin, async (req, res) => {
     const leads = await SpinWheelLead.find().sort({ createdAt: -1 }).lean();
 
     // CSV Header row
-    const headers = ["ID", "Full Name", "Phone Number", "Email", "Source", "Result", "Date & Time"];
+    const headers = ["ID", "Full Name", "Phone Number", "Email", "Source", "Result", "Coupon Code", "Coupon Expires", "Coupon Redeemed", "Date & Time"];
 
     // Escape CSV cell helper
     const escapeCsv = (str) => {
       if (str === null || str === undefined) return '""';
-      const clean = String(str).replace(/"/g, '""');
+      // A leading apostrophe stops Excel and Sheets running a customer's text as a formula
+      const clean = String(str).replace(/^(?=\s*[=+\-@])/, "'").replace(/"/g, '""');
       return `"${clean}"`;
     };
+
+    const formatDate = (date) =>
+      date ? new Date(date).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "";
 
     const rows = leads.map((lead) => [
       escapeCsv(lead._id.toString()),
@@ -220,7 +229,10 @@ router.get("/export", requireAdmin, async (req, res) => {
       escapeCsv(lead.email),
       escapeCsv(lead.source || "Spin the Wheel"),
       escapeCsv(lead.result || "Better Luck Next Time!"),
-      escapeCsv(new Date(lead.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))
+      escapeCsv(lead.couponCode || ""),
+      escapeCsv(formatDate(lead.couponExpiresAt)),
+      escapeCsv(formatDate(lead.couponRedeemedAt)),
+      escapeCsv(formatDate(lead.createdAt))
     ]);
 
     const csvContent = [
@@ -239,6 +251,70 @@ router.get("/export", requireAdmin, async (req, res) => {
       success: false,
       message: "Failed to export leads to CSV"
     });
+  }
+});
+
+/**
+ * Admin: Look up one coupon by its exact code
+ * GET /api/admin/spin-leads/coupon/:code
+ */
+router.get("/coupon/:code", requireAdmin, async (req, res) => {
+  try {
+    // Forgive spaces, lower case and a missing "GLOSS-", but nothing else
+    const suffix = req.params.code.toUpperCase().replace(/[\s-]/g, "").replace(/^GLOSS/, "");
+    const code = `GLOSS-${suffix}`;
+    const lead = await SpinWheelLead.findOne({ couponCode: code }).lean();
+
+    let status = "valid";
+    if (!lead) status = "unknown";
+    else if (lead.couponRedeemedAt) status = "redeemed";
+    else if (lead.couponExpiresAt <= new Date()) status = "expired";
+
+    return res.json({ success: true, status, code, lead: lead ? formatLead(lead) : null });
+  } catch (error) {
+    console.error("Check coupon error:", error);
+    return res.status(500).json({ success: false, message: "Failed to check the code" });
+  }
+});
+
+/**
+ * Admin: Mark a coupon as redeemed, or undo it
+ * PATCH /api/admin/spin-leads/:id/redeem
+ * Body: { redeemed: boolean }
+ */
+router.patch("/:id/redeem", requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const undo = req.body?.redeemed === false;
+
+    // Conditions live in the query so two admins can't both redeem the same code
+    const lead = undo
+      ? await SpinWheelLead.findOneAndUpdate(
+          { _id: id, couponRedeemedAt: { $exists: true } },
+          { $unset: { couponRedeemedAt: 1 } },
+          { returnDocument: "after" }
+        )
+      : await SpinWheelLead.findOneAndUpdate(
+          {
+            _id: id,
+            couponCode: { $exists: true },
+            couponRedeemedAt: { $exists: false },
+            couponExpiresAt: { $gt: new Date() }
+          },
+          { $set: { couponRedeemedAt: new Date() } },
+          { returnDocument: "after" }
+        );
+
+    if (!lead) {
+      return res.status(409).json({
+        success: false,
+        message: undo ? "This code isn't marked as redeemed." : "This code has expired or was already redeemed."
+      });
+    }
+    return res.json({ success: true, couponRedeemedAt: lead.couponRedeemedAt || null });
+  } catch (error) {
+    console.error("Redeem coupon error:", error);
+    return res.status(500).json({ success: false, message: "Failed to update the coupon" });
   }
 });
 

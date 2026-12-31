@@ -1,8 +1,12 @@
 import React from "react";
 import { Sparkles, ArrowRight, ShieldCheck, Heart, Star, CheckCircle } from "lucide-react";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
+import { EditSpot } from "./EditSpot.jsx";
+import { homeText } from "../data/homeContent.js";
 
-export const HeroSection = ({ onOpenQuiz, onExploreShop, featuredSet }) => {
+export const HeroSection = ({ onOpenQuiz, onExploreShop, siteSettings, onEdit }) => {
+  const text = homeText(siteSettings);
+  const featuredSet = siteSettings?.featuredSet;
   const featuredImage = featuredSet?.image || "/images/hero_nail.jpg";
   const featuredLabel = featuredSet?.label || "Featured Signature Set";
   const featuredTitle = featuredSet?.title || "Glazed Goddess Almond";
@@ -27,18 +31,21 @@ export const HeroSection = ({ onOpenQuiz, onExploreShop, featuredSet }) => {
             </div>
 
             {/* Main Editorial Headline */}
-            <h1 className="text-4xl sm:text-6xl xl:text-7xl font-serif text-[#64263C] leading-[1.08] tracking-tight">
-              A Little Gloss.<br />
-              <span className="italic font-normal text-[#64263C]">A Lot of</span><br />
+            <div data-edit="headline" className="relative space-y-6">
+            <EditSpot id="headline" name="Headline and intro" label="Edit text" kind="is-text" onEdit={onEdit} />
+            <h1 className="text-4xl sm:text-6xl xl:text-7xl font-serif text-[#64263C] leading-[1.08] tracking-tight break-words">
+              {text.line1}<br />
+              <span className="italic font-normal text-[#64263C]">{text.line2}</span><br />
               <span className="bg-gradient-to-r from-[#64263C] via-[#D6B477] to-[#64263C] bg-clip-text text-transparent">
-                Glam.
+                {text.line3}
               </span>
             </h1>
 
             {/* Supporting Subtext */}
             <p className="text-base sm:text-lg text-[#5A5255] max-w-xl mx-auto lg:mx-0 font-light leading-relaxed">
-              Your destination for handcrafted press-on nails, statement jewellery and little luxuries. Thoughtfully curated to celebrate your individuality, elevate your everyday style and add a touch of glamour to every moment.
+              {text.intro}
             </p>
+            </div>
 
             {/* Action CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
@@ -80,7 +87,8 @@ export const HeroSection = ({ onOpenQuiz, onExploreShop, featuredSet }) => {
           <div className="lg:col-span-5 relative">
             <div className="relative mx-auto max-w-md lg:max-w-none">
               {/* Rounded Editorial Frame */}
-              <div className="relative rounded-[36px] overflow-hidden shadow-2xl border-4 border-white aspect-[4/5] bg-pink-100">
+              <div data-edit="hero" className="relative rounded-[36px] overflow-hidden shadow-2xl border-4 border-white aspect-[4/5] bg-pink-100">
+                <EditSpot id="hero" name="Main photo" label="Change photo" onEdit={onEdit} />
                 <img
                   src={featuredImage}
                   alt={featuredTitle}
@@ -99,19 +107,22 @@ export const HeroSection = ({ onOpenQuiz, onExploreShop, featuredSet }) => {
               </div>
 
               {/* Floating Customer Testimonial Pill */}
-              <div className="absolute -bottom-6 -left-4 sm:-left-8 glass-panel p-4 rounded-2xl shadow-xl max-w-xs border border-white/80 animate-bounce-slight hidden sm:block">
+              {text.showQuote !== "no" && (
+              <div data-edit="quote" className="absolute -bottom-6 -left-4 sm:-left-8 glass-panel p-4 rounded-2xl shadow-xl max-w-xs border border-white/80 animate-bounce-slight hidden sm:block">
+                <EditSpot id="quote" name="Quote on the main photo" kind="is-card" onEdit={onEdit} />
                 <div className="flex items-center gap-1 text-[#D6B477] text-xs mb-1">
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} className="w-3.5 h-3.5 fill-current" />
                   ))}
                 </div>
                 <p className="text-xs text-[#242124] italic font-medium leading-snug">
-                  "Got these for my bestie’s wedding and everyone thought I spent ₹4,000 at a salon! 🤍"
+                  "{text.quote}"
                 </p>
                 <div className="text-[10px] text-[#64263C] font-bold mt-1">
-                  — Tanya M. • Verified Purchase
+                  — {text.quoteName}
                 </div>
               </div>
+              )}
 
               {/* Floating Sparkle Badge Top Right */}
               <div className="absolute -top-4 -right-4 sm:-right-6 glass-panel py-2 px-4 rounded-full shadow-lg border border-white/80 flex items-center gap-2">

@@ -20,7 +20,7 @@ export const getApiBase = () => {
     }
   }
   return (
-    import.meta.env.VITE_API_URL || "https://nailart-z8gc.onrender.com"
+    import.meta.env.VITE_API_URL || "https://nailart-85il.onrender.com"
   ).replace(/\/$/, "");
 };
 
@@ -43,8 +43,12 @@ export const getAdminUser = () => {
 };
 
 export const isAuthenticated = () => {
-  const token = getAdminToken();
-  return Boolean(token && token.length > 20);
+  try {
+    const { exp } = JSON.parse(atob(getAdminToken().split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
 };
 
 export const setAdminSession = (token, user) => {
@@ -118,6 +122,8 @@ export const changeAdminPassword = async ({
   if (!res.ok || !data.success) {
     throw new Error(data.message || "Failed to update password");
   }
+
+  setAdminSession(data.token, getAdminUser()); // the old token stopped working
 
   return data;
 };
@@ -304,28 +310,6 @@ export const seedDemoProductInDb = async () => {
 // ============================================================================
 
 /**
- * Public: Check if email has already spun the wheel
- * GET /api/spin-leads/check?email=...
- */
-export const checkSpinEligibility = async (email) => {
-  if (!email || !email.trim()) {
-    return { success: true, alreadySpun: false };
-  }
-
-  try {
-    const res = await fetch(
-      `${API_BASE}/api/spin-leads/check?email=${encodeURIComponent(email.trim().toLowerCase())}`
-    );
-    const data = await res.json();
-    return data;
-  } catch (err) {
-    console.warn("Could not check spin eligibility with backend:", err.message);
-    // If backend is unreachable, return non-blocking response
-    return { success: true, alreadySpun: false };
-  }
-};
-
-/**
  * Public: Submit visitor contact info and record spin lead
  * POST /api/spin-leads
  */
@@ -333,21 +317,16 @@ export const submitSpinLead = async ({
   email,
   consent = true,
   fullName = "",
-  phoneNumber = "",
-  result = "Surprise Lucky Gift (Sent via Email)"
+  phoneNumber
 }) => {
-  // If phone number is omitted, supply fallback 10-digit number for live Render API compatibility
-  const safePhone = phoneNumber && phoneNumber.trim() ? phoneNumber.trim() : "9876543210";
-
   const res = await fetch(`${API_BASE}/api/spin-leads`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       fullName: fullName.trim(),
-      phoneNumber: safePhone,
+      phoneNumber: phoneNumber.trim(),
       email: email.trim().toLowerCase(),
-      consent,
-      result
+      consent
     })
   });
 
@@ -370,14 +349,16 @@ export const fetchSpinLeadsAdmin = async ({
   limit = 20,
   search = "",
   sortBy = "createdAt",
-  sortOrder = "desc"
+  sortOrder = "desc",
+  status = "all" // 'ready' (unused codes) | 'finished' (used or expired) | 'all'
 } = {}) => {
   const query = new URLSearchParams({
     page: String(page),
     limit: String(limit),
     search,
     sortBy,
-    sortOrder
+    sortOrder,
+    status
   });
 
   const res = await fetch(`${API_BASE}/api/admin/spin-leads?${query.toString()}`, {
@@ -418,6 +399,45 @@ export const exportSpinLeadsCsv = async () => {
   a.remove();
   window.URL.revokeObjectURL(url);
   return true;
+};
+
+/**
+ * Admin: Check whether a customer's code is real, used or expired
+ */
+export const checkSpinCoupon = async (code) => {
+  const res = await fetch(`${API_BASE}/api/admin/spin-leads/coupon/${encodeURIComponent(code.trim())}`, {
+    headers: {
+      ...getAuthHeaders()
+    }
+  });
+
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || "Failed to check the code");
+  }
+
+  return data;
+};
+
+/**
+ * Admin: Mark a spin coupon as redeemed, or undo it
+ */
+export const setSpinCouponRedeemed = async (id, redeemed) => {
+  const res = await fetch(`${API_BASE}/api/admin/spin-leads/${id}/redeem`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders()
+    },
+    body: JSON.stringify({ redeemed })
+  });
+
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || "Failed to update coupon");
+  }
+
+  return data.couponRedeemedAt;
 };
 
 /**
