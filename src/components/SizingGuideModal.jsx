@@ -12,18 +12,15 @@ import {
   Info
 } from "lucide-react";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
-import { createSupportUrl } from "../utils/whatsapp.js";
+import { createSupportUrl, createWhatsAppUrl } from "../utils/whatsapp.js";
 
 export const SizingGuideModal = ({ onClose }) => {
   const [activeMethod, setActiveMethod] = useState("coin"); // Default to 'coin' as requested
   const [enlargedImage, setEnlargedImage] = useState(null);
 
-  const coinWhatsAppUrl = `https://wa.me/${BRAND_CONFIG.whatsappNumber.replace(
-    /[^0-9]/g,
-    ""
-  )}?text=${encodeURIComponent(
+  const coinWhatsAppUrl = createWhatsAppUrl(
     "Hi Games of Gloss! 💅🏻✨ I have taken the 2 photos using the Coin Method (thumb & 4 fingers). Sending them over now for free digital nail sizing! 📏"
-  )}`;
+  );
 
   return (
     <div className="modal-backdrop">

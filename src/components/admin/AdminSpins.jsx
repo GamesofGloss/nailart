@@ -19,6 +19,7 @@ import {
   fetchSpinLeadsAdmin,
   setSpinCouponRedeemed
 } from "../../services/api.js";
+import { createWhatsAppUrl } from "../../utils/whatsapp.js";
 import { ConfirmSheet, Segments, Sheet, Stat, formatDay } from "./AdminUi.jsx";
 
 const PAGE_SIZE = 25;
@@ -43,7 +44,7 @@ const displayName = (lead) => (lead.fullName && lead.fullName !== "—" ? lead.f
 
 const whatsappLink = (lead) => {
   const text = `Hi${displayName(lead) ? ` ${displayName(lead)}` : ""}! You won ${lead.result} at Games of Gloss. Your code is ${lead.couponCode} (${lead.condition}). Use it before ${formatDay(lead.couponExpiresAt)}.`;
-  return `https://wa.me/91${lead.phoneNumber.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(text)}`;
+  return createWhatsAppUrl(text, `91${lead.phoneNumber.replace(/\D/g, "").slice(-10)}`);
 };
 
 /** The big words on the ticket stub: "20%", "₹500" or "FREE" */

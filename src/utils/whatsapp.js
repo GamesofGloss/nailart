@@ -6,11 +6,11 @@
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 
 /**
- * Clean phone number to ensure digits-only format for WhatsApp wa.me API
+ * Opens a WhatsApp chat with the message typed in, with the shop unless another number is given.
+ * Don't shorten this to wa.me: its redirect replaces every emoji with "\uFFFD".
  */
-const getCleanPhoneNumber = () => {
-  return BRAND_CONFIG.whatsappNumber.replace(/[^0-9]/g, "");
-};
+export const createWhatsAppUrl = (message, phone = BRAND_CONFIG.whatsappNumber) =>
+  `https://api.whatsapp.com/send?phone=${phone.replace(/\D/g, "")}&text=${encodeURIComponent(message)}`;
 
 /**
  * 1. Single Product Direct Order Link
@@ -34,7 +34,7 @@ I would love to order the *${product.name}* press-on nail set!
 
 Please confirm availability and share payment & delivery details. Thank you! 💌`;
 
-  return `https://wa.me/${getCleanPhoneNumber()}?text=${encodeURIComponent(message)}`;
+  return createWhatsAppUrl(message);
 };
 
 /**
@@ -67,7 +67,7 @@ ${productNames}${targetNote}
 
 Could you please assist me with sizing advice and confirm how to place my order? Can't wait! 💌`;
 
-  return `https://wa.me/${getCleanPhoneNumber()}?text=${encodeURIComponent(message)}`;
+  return createWhatsAppUrl(message);
 };
 
 /**
@@ -88,7 +88,7 @@ I would love to commission a *1-on-1 Bespoke Custom Press-On Nail Set*!
 
 I am attaching my reference photos in this chat. Please let me know the quote and timeline! ✨`;
 
-  return `https://wa.me/${getCleanPhoneNumber()}?text=${encodeURIComponent(message)}`;
+  return createWhatsAppUrl(message);
 };
 
 /**
@@ -101,7 +101,7 @@ I have a question regarding: *${topic}*.
 
 Could you please guide me? Thank you! 💅🏻`;
 
-  return `https://wa.me/${getCleanPhoneNumber()}?text=${encodeURIComponent(message)}`;
+  return createWhatsAppUrl(message);
 };
 
 /**
@@ -133,5 +133,5 @@ ${itemsList}
 
 Please share UPI / payment details to confirm my order! ✨`;
 
-  return `https://wa.me/${getCleanPhoneNumber()}?text=${encodeURIComponent(message)}`;
+  return createWhatsAppUrl(message);
 };

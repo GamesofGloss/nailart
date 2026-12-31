@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { MessageCircle, Mail, MapPin, Clock, Sparkles, Send } from "lucide-react";
 import { InstagramIcon } from "./InstagramIcon.jsx";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
-import { createSupportUrl } from "../utils/whatsapp.js";
+import { createSupportUrl, createWhatsAppUrl } from "../utils/whatsapp.js";
 
 export const ContactSection = () => {
   const [topic, setTopic] = useState("Order Inquiry");
@@ -12,8 +12,7 @@ export const ContactSection = () => {
     const text = customMsg.trim()
       ? `Hi Games of Gloss! 💅🏻\n\nI have a question regarding: *${topic}*.\n\nDetails: ${customMsg}`
       : `Hi Games of Gloss! 💅🏻 I have a question regarding: *${topic}*. Please assist!`;
-    const cleanNum = BRAND_CONFIG.whatsappNumber.replace(/[^0-9]/g, "");
-    window.open(`https://wa.me/${cleanNum}?text=${encodeURIComponent(text)}`, "_blank");
+    window.open(createWhatsAppUrl(text), "_blank");
   };
 
   return (

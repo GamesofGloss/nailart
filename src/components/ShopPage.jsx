@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Filter, SlidersHorizontal, RotateCcw, X, Search, Sparkles } from "lucide-react";
 import { PRODUCTS } from "../data/products.js";
 import { ProductCard } from "./ProductCard.jsx";
+import { createWhatsAppUrl } from "../utils/whatsapp.js";
 
 export const ShopPage = ({
   products = PRODUCTS,
@@ -445,7 +446,7 @@ export const ShopPage = ({
                     View All Styles
                   </button>
                   <a
-                    href="https://wa.me/918178187385?text=Hi%20Games%20of%20Gloss!%20%F0%9F%92%85%F0%9F%8F%BB%20I'd%20like%20to%20inquire%20about%20a%20custom%20press-on%20set."
+                    href={createWhatsAppUrl("Hi Games of Gloss! 💅🏻 I'd like to inquire about a custom press-on set.")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-primary text-xs py-2.5 px-6 shadow-sm flex items-center gap-1.5"
