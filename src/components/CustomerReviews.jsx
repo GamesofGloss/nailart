@@ -95,6 +95,7 @@ export const CustomerReviews = ({ siteSettings, onEdit }) => {
             </figure>
           ))}
         </div>
+        {!onEdit && reviews.length + sent.length === 0 && <p className="reviews-none">Wearing our nails? Be the first to show them off.</p>}
         <button type="button" className="glam-btn is-center" onClick={() => setIsWriting(true)}>Write a review</button>
         {isWriting && <ReviewForm onClose={() => setIsWriting(false)} />}
       </div>

@@ -247,11 +247,11 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
                   maxLength={maxLength}
                   isLong={maxLength > 100}
                   inputMode={key === "rating" ? "decimal" : undefined}
-                  placeholder={{ stat1: "5,000+", stat2: "1,200+", rating: "4.8" }[key] || originalText[key]}
+                  placeholder={{ quote: "What a real customer told you", quoteName: "Their name", stat1: "5,000+", stat2: "1,200+", rating: "4.8" }[key] || originalText[key]}
                   onChange={(value) => change({ [key]: value })}
                 />
               ))}
-              {editing !== "stats" && <p className="quiet">Leave a box empty to use the original words.</p>}
+              {editing !== "stats" && editing !== "quote" && <p className="quiet">Leave a box empty to use the original words.</p>}
             </>
           )}
         </EditSheet>

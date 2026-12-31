@@ -43,13 +43,13 @@ export const HeroSection = ({ onOpenQuiz, onExploreShop, siteSettings, onEdit })
             <li><b>Free</b>prep kit</li>
           </ul>
 
-          {text.showQuote !== "no" && (
+          {text.showQuote !== "no" && (text.quote || onEdit) && (
             <figure data-edit="quote" className="hero-quote">
               <EditSpot id="quote" name="Quote on the main photo" kind="is-card" onEdit={onEdit} />
               <span className="stars" role="img" aria-label="5 stars">
                 {[...Array(5)].map((_, i) => <Star key={i} />)}
               </span>
-              <blockquote>{text.quote}</blockquote>
+              <blockquote>{text.quote || "Add a real customer's words here. Shoppers don't see this card while it's empty."}</blockquote>
               <figcaption>{text.quoteName}</figcaption>
             </figure>
           )}

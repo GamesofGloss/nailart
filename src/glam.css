@@ -167,6 +167,8 @@
 
 /* Reviews */
 .review-row { margin: 0 -16px; padding: 0 16px 24px; }
+.review-row:empty { display: none; }
+.reviews-none { margin: 4px 0 18px; font: italic 400 1.3rem/1.4 var(--font-serif); color: var(--wine); text-align: center; text-wrap: balance; }
 .review-card { position: relative; flex: 0 0 80vw; max-width: 350px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 14px; padding: 12px 12px 22px; border-radius: 28px; background: #fff; box-shadow: 0 14px 30px -22px rgb(100 38 60 / 0.6); }
 .review-card > :not(.photo-button, .photo-viewer, .edit-spot) { margin-inline: 10px; }
 /* Photos can be of anything: nails, jewellery, the box, a selfie */
