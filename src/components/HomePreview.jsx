@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getStoredProducts, syncProductsWithDb } from "../data/productStore.js";
 import { Footer } from "./Footer.jsx";
+import { AboutSection } from "./AboutSection.jsx";
 import { HomePage } from "./HomePage.jsx";
 import { Navbar } from "./Navbar.jsx";
 import "./HomePreview.css";
@@ -9,7 +10,9 @@ const nothing = () => {};
 const tellAdmin = (message) => window.parent.postMessage(message, window.location.origin);
 const edit = (id) => tellAdmin({ type: "gog-edit", id });
 
-// The real homepage, shown in a frame inside the admin. Only the edit buttons work.
+const isAbout = new URLSearchParams(window.location.search).get("page") === "about";
+
+// The real homepage or About page, shown in a frame inside the admin. Only the edit buttons work.
 export const HomePreview = () => {
   const [settings, setSettings] = useState(null);
   const [showing, setShowing] = useState(null); // the part being edited
@@ -45,21 +48,25 @@ export const HomePreview = () => {
         e.stopPropagation();
       }}
     >
-      <Navbar activeTab="home" setActiveTab={nothing} cartCount={0} onOpenCart={nothing} onOpenQuiz={nothing} onOpenSizing={nothing} />
+      <Navbar activeTab={isAbout ? "about" : "home"} setActiveTab={nothing} cartCount={0} onOpenCart={nothing} onOpenQuiz={nothing} onOpenSizing={nothing} />
       <main className="flex-1">
-        <HomePage
-          siteSettings={settings}
-          products={products}
-          wishlist={[]}
-          onOpenQuiz={nothing}
-          onOpenCustomOrder={nothing}
-          onExploreShop={nothing}
-          onSelectCollection={nothing}
-          onQuickView={nothing}
-          onAddToCart={nothing}
-          onToggleWishlist={nothing}
-          onEdit={edit}
-        />
+        {isAbout ? (
+          <AboutSection siteSettings={settings} setActiveTab={nothing} onOpenQuiz={nothing} onOpenCustomOrder={nothing} onEdit={edit} />
+        ) : (
+          <HomePage
+            siteSettings={settings}
+            products={products}
+            wishlist={[]}
+            onOpenQuiz={nothing}
+            onOpenCustomOrder={nothing}
+            onExploreShop={nothing}
+            onSelectCollection={nothing}
+            onQuickView={nothing}
+            onAddToCart={nothing}
+            onToggleWishlist={nothing}
+            onEdit={edit}
+          />
+        )}
       </main>
       <Footer setActiveTab={nothing} onOpenQuiz={nothing} onOpenSizing={nothing} onOpenCustomOrder={nothing} />
     </div>

@@ -9,8 +9,18 @@ export const DEFAULT_TEXT = {
   quote: "Got these for my bestie’s wedding and everyone thought I spent ₹4,000 at a salon! 🤍",
   quoteName: "Tanya M. • Verified Purchase",
   reviewsTitle: "Real Nails. Real Obsessions.",
-  reviewsIntro: "Over 5,000+ happy hands across India flaunting Games of Gloss press-ons."
+  reviewsIntro: "Over 5,000+ happy hands across India flaunting Games of Gloss press-ons.",
+  showStats: "yes",
+  stat1: "5,000+",
+  stat1Label: "Happy hands",
+  stat2: "",
+  stat2Label: "Customer reviews",
+  rating: "",
+  ratingLabel: "Average rating"
 };
+
+// Saved in place of a number the admin has cleared, because a blank means "use the original"
+export const NO_NUMBER = "-";
 
 export const DEFAULT_REVIEWS = [
   {
@@ -53,6 +63,7 @@ export const homeText = (settings) => {
   for (const [key, value] of Object.entries(settings?.homeText || {})) {
     if (value?.trim()) text[key] = value;
   }
+  for (const key of ["stat1", "stat2", "rating"]) if (text[key] === NO_NUMBER) text[key] = "";
   return text;
 };
 

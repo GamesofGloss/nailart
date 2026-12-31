@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, ChevronRight, Clock, EyeOff, Gem, Package, Plus, Settings, Ticket, Users } from "lucide-react";
-import { checkSpinCoupon, fetchSpinLeadsAdmin } from "../../services/api.js";
+import { ArrowRight, CheckCircle2, ChevronRight, Clock, EyeOff, Gem, Heart, MessageCircleHeart, Package, Plus, Settings, Ticket, Users } from "lucide-react";
+import { checkSpinCoupon, fetchReviewsAdmin, fetchSpinLeadsAdmin } from "../../services/api.js";
 import { Photo, Stat, isLive, itemId, rupees } from "./AdminUi.jsx";
 import { SpinTicket, SpinSheet, endsSoon } from "./AdminSpins.jsx";
 
@@ -29,6 +29,8 @@ export const AdminToday = ({
   onShowHidden,
   onShowEnding,
   onShowSpins,
+  onShowReviews,
+  onShowAbout,
   onShowProducts
 }) => {
   const [code, setCode] = useState("");
@@ -37,6 +39,7 @@ export const AdminToday = ({
   const [openSpin, setOpenSpin] = useState(null); // { lead, status, code, isCheck }
   const [spins, setSpins] = useState(null); // { ending, latest }
   const [spinsError, setSpinsError] = useState("");
+  const [newReviews, setNewReviews] = useState(0);
 
   const loadSpins = useCallback(async () => {
     try {
@@ -59,6 +62,10 @@ export const AdminToday = ({
   useEffect(() => {
     loadSpins();
   }, [loadSpins]);
+
+  useEffect(() => {
+    fetchReviewsAdmin("pending").then(({ counts }) => setNewReviews(counts.pending)).catch(() => {}); // the Reviews screen shows any error
+  }, []);
 
   const handleCheck = async (e) => {
     e.preventDefault();
@@ -130,6 +137,16 @@ export const AdminToday = ({
             </div>
           )}
           {!isReady && !spinsError && catalog.status !== "error" && <div className="skeleton-row" />}
+          {newReviews > 0 && (
+            <button type="button" className="row" onClick={onShowReviews}>
+              <span className="dot"><MessageCircleHeart /></span>
+              <span>
+                <b>{newReviews} new {newReviews === 1 ? "review" : "reviews"}</b>
+                <small>Read and approve {newReviews === 1 ? "it" : "them"} for your shop</small>
+              </span>
+              <ChevronRight />
+            </button>
+          )}
           {spins?.ending > 0 && (
             <button type="button" className="row" onClick={onShowEnding}>
               <span className="dot warn"><Clock /></span>
@@ -150,7 +167,7 @@ export const AdminToday = ({
               <ChevronRight />
             </button>
           )}
-          {isReady && !spins.ending && !hidden && (
+          {isReady && !spins.ending && !hidden && !newReviews && (
             <div className="row">
               <span className="dot good"><CheckCircle2 /></span>
               <span>
@@ -186,6 +203,19 @@ export const AdminToday = ({
             </div>
           </section>
         )}
+
+        <section className="panel">
+          <button type="button" className="row" onClick={onShowReviews}>
+            <span className="dot"><MessageCircleHeart /></span>
+            <span><b>Customer reviews</b><small>Approve, reply to or hide them</small></span>
+            <ChevronRight />
+          </button>
+          <button type="button" className="row" onClick={onShowAbout}>
+            <span className="dot"><Heart /></span>
+            <span><b>About us page</b><small>Change its words, photos and questions</small></span>
+            <ChevronRight />
+          </button>
+        </section>
 
         <section className="latest">
           <div className="section-head">

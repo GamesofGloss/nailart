@@ -2,6 +2,7 @@ import React from "react";
 import { X, Trash2, Plus, Minus, MessageCircle, ShoppingBag, ArrowRight, Sparkles } from "lucide-react";
 import { createCartCheckoutUrl } from "../utils/whatsapp.js";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
+import { Photo } from "./Photo.jsx";
 
 export const CartDrawer = ({
   isOpen,
@@ -94,7 +95,7 @@ export const CartDrawer = ({
           ) : (
             cartItems.map((item, idx) => (
               <div key={`${item.id}-${idx}`} className="py-4 flex gap-4 items-center">
-                <img
+                <Photo
                   src={item.image}
                   alt={item.name}
                   style={{ width: "80px", height: "80px", minWidth: "80px", minHeight: "80px" }}

@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, MessageCircleHeart, Monitor, Plus, Quote, Smartphone, Star, Tablet, Type } from "lucide-react";
-import { DEFAULT_TEXT, homeReviews, homeText } from "../../data/homeContent.js";
+import React, { useCallback, useState } from "react";
+import { Hash, MessageCircleHeart, PackageOpen, Plus, Quote, Star, Type } from "lucide-react";
+import { DEFAULT_TEXT, NO_NUMBER, homeReviews, homeText } from "../../data/homeContent.js";
 import { FEATURED_COLLECTIONS } from "../../data/products.js";
 import { updateSiteSettings } from "../../services/api.js";
-import { Photo, PhotoPicker, Sheet, SheetHead, hasUnusedLink, itemId } from "./AdminUi.jsx";
+import { Photo, PhotoPicker, itemId } from "./AdminUi.jsx";
+import { EditSheet, EditorHead, SitePreview, TextField, thisDevice } from "./SiteEditor.jsx";
 
 const DEFAULT_FEATURED = {
   label: "Featured Signature Set",
@@ -16,8 +17,11 @@ const SECTIONS = [
   ["hero", "Main photo"],
   ["quote", "Photo quote", Quote],
   ...FEATURED_COLLECTIONS.map((item) => [item.id, item.title]),
+  ["box", "What's in the box", PackageOpen],
   ["reviews", "Reviews title", MessageCircleHeart],
-  ["review-new", "Add a review", Plus]
+  ["stats", "Your numbers", Hash],
+  ["review-new", "Add a review", Plus],
+  ["customer-reviews", "From customers", MessageCircleHeart]
 ];
 
 const TEXT_SHEETS = {
@@ -33,140 +37,42 @@ const TEXT_SHEETS = {
   quote: {
     title: "Quote on the main photo",
     hint: "Only iPads and laptops show this. Phones don't have room for it.",
-    canHide: true,
+    hideKey: "showQuote",
+    hideLabel: "Show this quote",
     fields: [["quote", "Quote", 200], ["quoteName", "Who said it", 60]]
   },
   reviews: {
     title: "Reviews title",
     fields: [["reviewsTitle", "Title", 80], ["reviewsIntro", "Line below it", 200]]
+  },
+  stats: {
+    title: "Your numbers",
+    hint: "Use your real numbers. Customers don't see a box without a number.",
+    hideKey: "showStats",
+    hideLabel: "Show the numbers",
+    fields: [
+      ["stat1", "First number", 12],
+      ["stat1Label", "Words below it", 40],
+      ["stat2", "Second number", 12],
+      ["stat2Label", "Words below it", 40],
+      ["rating", "Rating out of 5", 4],
+      ["ratingLabel", "Words below it", 40]
+    ],
+    check: (form) => {
+      const rating = form.rating.trim();
+      return rating && !(/^\d(\.\d{1,2})?$/.test(rating) && Number(rating) <= 5) ? "The rating must be a number up to 5, like 4.8" : "";
+    }
   }
 };
+const NUMBER_KEYS = ["stat1", "stat2", "rating"]; // clearing one hides its box
 
-const TextField = ({ label, value, onChange, maxLength, isLong, ...rest }) => {
-  const Tag = isLong ? "textarea" : "input";
-  return (
-    <label>
-      {label}
-      <Tag value={value} maxLength={maxLength} rows={isLong ? 4 : undefined} onChange={(e) => onChange(e.target.value)} {...rest} />
-    </label>
-  );
-};
+const withoutNumbers = (form) =>
+  Object.fromEntries(Object.entries(form).map(([key, value]) => [key, NUMBER_KEYS.includes(key) && !value.trim() && DEFAULT_TEXT[key] ? NO_NUMBER : value]));
 
-// children(form, change, setIsUploading) draws the fields; every change shows in the preview at once
-const EditSheet = ({ title, start, check, onDraft, onSave, onReset, onDelete, onClose, children }) => {
-  const [form, setForm] = useState(start);
-  const [error, setError] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => onDraft(form), [form, onDraft]);
-
-  const run = async (action) => {
-    setIsSaving(true);
-    setError("");
-    try {
-      await action();
-    } catch (err) {
-      setError(`Not saved. ${err.message}`);
-      setIsSaving(false);
-    }
-  };
-
-  return (
-    <Sheet label={title} onClose={onClose} className="beside-preview">
-      <SheetHead title={title} onClose={onClose} />
-      <form
-        className="stack"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          const problem = hasUnusedLink(e.target) ? "Tap Use to add the link you pasted, or clear it" : check?.(form);
-          if (problem) setError(problem);
-          else run(() => onSave(form));
-        }}
-      >
-        {children(form, (changes) => setForm((prev) => ({ ...prev, ...changes })), setIsUploading)}
-        <p className="error" aria-live="polite">{error}</p>
-        <button className="btn" disabled={isSaving || isUploading}>{isSaving ? "Saving…" : "Update homepage"}</button>
-        {onReset && (
-          <button type="button" className="btn soft" disabled={isSaving} onClick={() => run(onReset)}>Back to the original</button>
-        )}
-        {onDelete && (
-          <button type="button" className="btn danger" disabled={isSaving} onClick={() => run(onDelete)}>Delete review</button>
-        )}
-      </form>
-    </Sheet>
-  );
-};
-
-const DEVICES = [
-  ["phone", "Phone", Smartphone, 390],
-  ["tablet", "iPad", Tablet, 820],
-  ["laptop", "Laptop", Monitor, 1280]
-];
-const WIDEST_PHONE = 600; // on a real phone the preview fills the whole width
-
-// The real homepage in a frame, drawn at the device's width and scaled to fit
-const SitePreview = ({ device, settings, showSpot, onEdit }) => {
-  const boxRef = useRef(null);
-  const frameRef = useRef(null);
-  const [box, setBox] = useState({ width: 0, height: 0 });
-  const [isReady, setIsReady] = useState(false);
-
-  const send = (message) => frameRef.current?.contentWindow?.postMessage(message, window.location.origin);
-
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setBox(entry.contentRect));
-    observer.observe(boxRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const onMessage = (e) => {
-      if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return;
-      if (e.data?.type === "gog-preview-ready") setIsReady(true);
-      if (e.data?.type === "gog-edit") onEdit(e.data.id);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [onEdit]);
-
-  const settingsText = JSON.stringify(settings);
-  useEffect(() => {
-    if (isReady) send({ type: "gog-settings", settings: JSON.parse(settingsText) });
-  }, [isReady, settingsText]);
-
-  useEffect(() => {
-    if (isReady) send({ type: "gog-show", id: showSpot });
-  }, [isReady, showSpot, device]);
-
-  const deviceWidth = DEVICES.find(([id]) => id === device)[3];
-  const width = device === "phone" && box.width <= WIDEST_PHONE ? box.width : deviceWidth;
-  const scale = Math.min(1, box.width / width);
-  const left = (box.width - width * scale) / 2;
-
-  return (
-    <div className={`site-preview is-${device}`}>
-      <div className="address" aria-hidden="true"><i /><i /><i /><span>www.gamesofgloss.com</span></div>
-      <div className="site-box" ref={boxRef}>
-        {!isReady && <p className="quiet">Loading your homepage…</p>}
-        {box.width > 0 && (
-          <iframe
-            ref={frameRef}
-            title="Your homepage"
-            src={`${window.location.pathname}?home-preview`}
-            style={{ left, width, height: box.height / scale, transform: `scale(${scale})` }}
-          />
-        )}
-      </div>
-    </div>
-  );
-};
-
-export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notify, onViewHome }) => {
+export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notify, onViewHome, onOpenReviews, onPage }) => {
   const [editing, setEditing] = useState(null); // an id from SECTIONS, or review-<id>
   const [draft, setDraft] = useState(null); // unsaved changes, shown in the preview only
-  const [device, setDevice] = useState(() => (window.innerWidth <= WIDEST_PHONE ? "phone" : window.innerWidth < 960 ? "tablet" : "laptop"));
+  const [device, setDevice] = useState(thisDevice);
   const featured = { ...DEFAULT_FEATURED, ...siteSettings?.featuredSet };
   const covers = siteSettings?.collectionCovers || {};
   const savedText = siteSettings?.homeText || {};
@@ -183,19 +89,25 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
     ? { id: "new", name: "", city: "", set: "", rating: 5, review: "", image: suggestions[0]?.image || DEFAULT_FEATURED.image, verified: false }
     : reviews.find((item) => `review-${item.id}` === editing);
 
-  const withReview = (values) =>
-    isNewReview ? [values, ...reviews] : reviews.map((item) => (item.id === values.id ? values : item));
+  const withReview = ({ place, ...values }) => {
+    const list = reviews.filter((item) => item.id !== values.id);
+    list.splice(place, 0, values);
+    return list;
+  };
+  const places = reviews.length + (isNewReview ? 1 : 0);
 
-  const shown = { featuredSet: featured, collectionCovers: covers, homeText: savedText, reviews };
+  const shown = { ...siteSettings, featuredSet: featured, collectionCovers: covers, homeText: savedText, reviews };
   if (draft && editing === "hero") shown.featuredSet = draft;
   if (draft && collection) shown.collectionCovers = { ...covers, [editing]: draft.image };
-  if (draft && textSheet) shown.homeText = { ...savedText, ...draft };
+  if (draft && textSheet) shown.homeText = { ...savedText, ...withoutNumbers(draft) };
   if (draft && review) shown.reviews = withReview(draft);
 
   const open = useCallback((id) => {
+    if (id === "customer-reviews") return onOpenReviews();
+    if (id === "box") return onPage("about", "box"); // it's on both pages, and edited there
     if (id === "quote") setDevice((now) => (now === "phone" ? "tablet" : now)); // the phone page doesn't have it
     setEditing(id);
-  }, []);
+  }, [onOpenReviews, onPage]);
   const close = () => {
     setEditing(null);
     setDraft(null);
@@ -212,7 +124,8 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
   // A blank cover or text tells the server to go back to the original
   const saveCover = (image) =>
     saveAndClose("Cover updated", { collectionCovers: { [editing]: image } }, { collectionCovers: { [editing]: covers[editing] || "" } });
-  const saveText = (values) => {
+  const saveText = (form) => {
+    const values = withoutNumbers(form);
     const before = Object.fromEntries(Object.keys(values).map((key) => [key, savedText[key] || ""]));
     const changed = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [key, value.trim() === DEFAULT_TEXT[key] ? "" : value])
@@ -222,22 +135,12 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
   const saveReviews = (message, list) =>
     saveAndClose(message, { reviews: list }, { reviews: siteSettings?.reviews || null });
 
-  const textKeys = textSheet ? [...textSheet.fields.map(([key]) => key), ...(textSheet.canHide ? ["showQuote"] : [])] : [];
-  const sheetProps = { onDraft: setDraft, onClose: close };
+  const textKeys = textSheet ? [...textSheet.fields.map(([key]) => key), ...(textSheet.hideKey ? [textSheet.hideKey] : [])] : [];
+  const sheetProps = { saveLabel: "Update homepage", deleteLabel: "Delete review", onDraft: setDraft, onClose: close };
 
   return (
     <div className={`home-editor ${editing ? "is-editing" : ""}`}>
-      <header className="page-head">
-        <div className="page-title"><h1>Homepage</h1><p>Tap to change it</p></div>
-        <div className="head-actions">
-          <div className="view-switch" role="group" aria-label="Show the homepage as">
-            {DEVICES.map(([id, label, Icon]) => (
-              <button key={id} type="button" aria-pressed={device === id} aria-label={label} onClick={() => setDevice(id)}><Icon /><span>{label}</span></button>
-            ))}
-          </div>
-          <button type="button" className="btn soft small" onClick={onViewHome} aria-label="View homepage"><Eye /><span>View</span></button>
-        </div>
-      </header>
+      <EditorHead page="homepage" onPage={onPage} device={device} onDevice={setDevice} onView={onViewHome} />
 
       <div className="strip photo-strip" role="group" aria-label="Parts of the homepage">
         {SECTIONS.map(([id, label, Icon]) => (
@@ -252,7 +155,7 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
         ))}
       </div>
 
-      <SitePreview device={device} settings={shown} showSpot={editing} onEdit={open} />
+      <SitePreview page="homepage" device={device} settings={shown} showSpot={editing} onEdit={open} />
 
       {editing === "hero" && (
         <EditSheet
@@ -303,21 +206,22 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
           {...sheetProps}
           key={editing}
           title={textSheet.title}
+          check={textSheet.check}
           start={Object.fromEntries(textKeys.map((key) => [key, homeText(siteSettings)[key]]))}
           onSave={saveText}
           onReset={
             textKeys.some((key) => savedText[key])
-              ? () => saveText(Object.fromEntries(textKeys.map((key) => [key, ""])))
+              ? () => saveText(Object.fromEntries(textKeys.map((key) => [key, DEFAULT_TEXT[key]])))
               : null
           }
         >
           {(form, change) => (
             <>
               {textSheet.hint && <p className="quiet">{textSheet.hint}</p>}
-              {textSheet.canHide && (
+              {textSheet.hideKey && (
                 <label className="check">
-                  <input type="checkbox" checked={form.showQuote !== "no"} onChange={(e) => change({ showQuote: e.target.checked ? "yes" : "no" })} />
-                  Show this quote
+                  <input type="checkbox" checked={form[textSheet.hideKey] !== "no"} onChange={(e) => change({ [textSheet.hideKey]: e.target.checked ? "yes" : "no" })} />
+                  {textSheet.hideLabel}
                 </label>
               )}
               {textSheet.fields.map(([key, label, maxLength]) => (
@@ -327,11 +231,12 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
                   value={form[key]}
                   maxLength={maxLength}
                   isLong={maxLength > 100}
-                  placeholder={DEFAULT_TEXT[key]}
+                  inputMode={key === "rating" ? "decimal" : undefined}
+                  placeholder={{ stat1: "5,000+", stat2: "1,200+", rating: "4.8" }[key] || DEFAULT_TEXT[key]}
                   onChange={(value) => change({ [key]: value })}
                 />
               ))}
-              <p className="quiet">Leave a box empty to use the original words.</p>
+              {editing !== "stats" && <p className="quiet">Leave a box empty to use the original words.</p>}
             </>
           )}
         </EditSheet>
@@ -342,7 +247,7 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
           {...sheetProps}
           key={editing}
           title={isNewReview ? "Add a review" : "Edit review"}
-          start={review}
+          start={{ ...review, place: isNewReview ? 0 : reviews.indexOf(review) }}
           check={(form) => (!form.review.trim() ? "Add what the customer said" : !form.name.trim() ? "Add the customer's name" : "")}
           onSave={(form) =>
             saveReviews(
@@ -365,6 +270,14 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
                   ))}
                 </div>
               </div>
+              {places > 1 && (
+                <label>
+                  Place in the row
+                  <select value={form.place} onChange={(e) => change({ place: Number(e.target.value) })}>
+                    {Array.from({ length: places }, (_, i) => <option key={i} value={i}>{i === 0 ? "1 (shown first)" : i + 1}</option>)}
+                  </select>
+                </label>
+              )}
               <TextField label="What they bought" value={form.set} maxLength={80} onChange={(set) => change({ set })} />
               <PhotoPicker
                 value={form.image}

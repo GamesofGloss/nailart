@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { ArrowLeft, Camera, Link2, Plus, Star, Trash2 } from "lucide-react";
+import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, guessTags } from "../../utils/quizMatch.js";
 import { NailShapeIcon } from "../NailShapeIcon.jsx";
 import {
   Photo,
@@ -185,6 +186,43 @@ const OptionTiles = ({ option, form, onChange }) => {
   );
 };
 
+const QUIZ_GROUPS = [["Look", "looks", LOOKS], ["Colours", "colors", COLORS], ["Good for", "occasions", OCCASIONS]];
+
+// Which quiz answers lead to this set. Follows the name, collection and description until the admin changes something.
+const QuizTags = ({ form, onChange }) => {
+  const tags = form.quizTags || guessTags(form);
+  const set = (values) => onChange({ quizTags: { looks: tags.looks, colors: tags.colors, occasions: tags.occasions, art: tags.art, ...values } });
+  const toggle = (key, id) => set({ [key]: tags[key].includes(id) ? tags[key].filter((other) => other !== id) : [...tags[key], id] });
+
+  return (
+    <section id="edit-quiz">
+      <h2>Quiz match</h2>
+      <p className="quiet">
+        {form.quizTags ? "You chose these yourself." : "Picked for you from the collection, name and description."} The nail quiz suggests this set to girls who like what's ticked here.
+      </p>
+      {QUIZ_GROUPS.map(([title, key, list]) => (
+        <div key={key}>
+          <span className="field-label">{title}</span>
+          <div className="ideas" role="group" aria-label={title}>
+            {list.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={tags[key].includes(id)} onClick={() => toggle(key, id)}>{label}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div>
+        <span className="field-label">Nail art</span>
+        <div className="ideas" role="group" aria-label="Nail art">
+          {ART_LEVELS.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={tags.art === id} onClick={() => set({ art: id })}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {form.quizTags && <button type="button" className="btn soft small" onClick={() => onChange({ quizTags: null })}>Pick for me again</button>}
+    </section>
+  );
+};
+
 const CustomerPreview = ({ kind, form, onClose }) => (
   <Sheet label="Customer preview" onClose={onClose} className="preview">
     <SheetHead title="What customers see" onClose={onClose} />
@@ -349,6 +387,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
           <button type="button" onClick={() => jumpTo("edit-details")}>Details</button>
           {isNails && <button type="button" onClick={() => jumpTo("edit-options")}>Shapes and sizes</button>}
           <button type="button" onClick={() => jumpTo("edit-description")}>Description</button>
+          {isNails && <button type="button" onClick={() => jumpTo("edit-quiz")}>Quiz</button>}
         </nav>
 
         <div className="editor-body" ref={bodyRef}>
@@ -421,6 +460,8 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
                 <input {...bind("shortDescription")} placeholder="Empty uses the start of the description" autoComplete="off" />
               </label>
             </section>
+
+            {isNails && <QuizTags form={form} onChange={change} />}
           </div>
         </div>
 

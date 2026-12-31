@@ -1,16 +1,6 @@
-import React, { useState, useEffect } from "react";
-import {
-  Sparkles,
-  ShoppingBag,
-  Menu,
-  X,
-  MessageCircle,
-  HelpCircle,
-  Ruler,
-  ChevronLeft,
-  ChevronRight
-} from "lucide-react";
-import { BRAND_CONFIG } from "../config/brandConfig.js";
+import React, { useState, useEffect, useRef } from "react";
+import { Sparkles, ShoppingBag, Menu, X, Ruler } from "lucide-react";
+import { AnnouncementBar } from "./AnnouncementBar.jsx";
 
 export const Navbar = ({
   activeTab,
@@ -20,90 +10,14 @@ export const Navbar = ({
   onOpenQuiz,
   onOpenSizing
 }) => {
-  const [isScrolled, setIsScrolled] = useState(false);
+  const headerRef = useRef(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Announcement Slider State
-  const announcements = BRAND_CONFIG.announcements || [
-    {
-      id: "dream-nails",
-      text: "Your dream nails, delivered 💌",
-      sub: "Discover your signature nail vibe",
-      action: "shop"
-    },
-    {
-      id: "free-shipping",
-      text: "Free Pan-India Shipping over ₹999 📦",
-      sub: "Express 3–5 day doorstep delivery",
-      action: "shop"
-    },
-    {
-      id: "salon-finish",
-      text: "Salon Finish in 10 Mins 💅🏻",
-      sub: "Reusable up to 5x • Gentle on natural nails",
-      action: "about"
-    },
-    {
-      id: "nail-quiz",
-      text: "Find Your Nail Aesthetic ✨",
-      sub: "Take our 60-second Nail Vibe Quiz",
-      action: "quiz"
-    }
-  ];
-
-  const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
-  const [announcementFade, setAnnouncementFade] = useState(true);
-  const [isAnnouncementPaused, setIsAnnouncementPaused] = useState(false);
-
   useEffect(() => {
-    if (isAnnouncementPaused) return;
-    const timer = setInterval(() => {
-      setAnnouncementFade(false);
-      setTimeout(() => {
-        setCurrentAnnouncementIndex((prev) => (prev + 1) % announcements.length);
-        setAnnouncementFade(true);
-      }, 220);
-    }, 3800);
-    return () => clearInterval(timer);
-  }, [isAnnouncementPaused, announcements.length]);
-
-  const handlePrevAnnouncement = (e) => {
-    e.stopPropagation();
-    setAnnouncementFade(false);
-    setTimeout(() => {
-      setCurrentAnnouncementIndex(
-        (prev) => (prev - 1 + announcements.length) % announcements.length
-      );
-      setAnnouncementFade(true);
-    }, 150);
-  };
-
-  const handleNextAnnouncement = (e) => {
-    e.stopPropagation();
-    setAnnouncementFade(false);
-    setTimeout(() => {
-      setCurrentAnnouncementIndex((prev) => (prev + 1) % announcements.length);
-      setAnnouncementFade(true);
-    }, 150);
-  };
-
-  const handleAnnouncementClick = (action) => {
-    if (action === "quiz") {
-      if (onOpenQuiz) onOpenQuiz();
-    } else if (action === "sizing") {
-      if (onOpenSizing) onOpenSizing();
-    } else if (action === "shop") {
-      handleNavClick("shop");
-    } else if (action === "about") {
-      handleNavClick("about");
-    }
-  };
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener("scroll", handleScroll);
+    // Set straight on the page: redrawing the menu here made the first swipe stutter
+    const handleScroll = () => headerRef.current.classList.toggle("is-scrolled", window.scrollY > 20);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -126,76 +40,12 @@ export const Navbar = ({
     setMobileMenuOpen(false);
   };
 
-  const currentAnnouncement = announcements[currentAnnouncementIndex] || announcements[0];
-
   return (
-    <header className="sticky top-0 z-50 w-full transition-all duration-300">
-      {/* 1. Auto-Rotating Announcement Bar (Optimized for Mobile & Desktop) */}
-      <div
-        className="bg-[#64263C] text-[#FFF9F5] py-2 px-2 sm:px-4 border-b border-[#4E1C2E] select-none transition-colors"
-        onMouseEnter={() => setIsAnnouncementPaused(true)}
-        onMouseLeave={() => setIsAnnouncementPaused(false)}
-        onTouchStart={() => setIsAnnouncementPaused(true)}
-        onTouchEnd={() => setIsAnnouncementPaused(false)}
-      >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-1 sm:gap-2">
-          {/* Previous Arrow Button */}
-          <button
-            type="button"
-            onClick={handlePrevAnnouncement}
-            className="p-1 text-[#FFF9F5]/70 hover:text-[#D6B477] hover:bg-white/10 active:scale-90 rounded-full transition-all shrink-0 focus:outline-none"
-            aria-label="Previous announcement"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Announcement Content (Clickable) */}
-          <div
-            onClick={() => handleAnnouncementClick(currentAnnouncement.action)}
-            className={`flex-1 min-w-0 cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 text-center transition-all duration-300 ease-in-out ${announcementFade
-              ? "opacity-100 translate-y-0"
-              : "opacity-0 -translate-y-1"
-              }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#D6B477] animate-sparkle shrink-0" />
-
-            {/* Primary message: Fits on every phone without clipping or horizontal overflow */}
-            <span className="font-semibold text-[11px] sm:text-xs text-[#FFF9F5] tracking-wide truncate">
-              {currentAnnouncement.text}
-            </span>
-
-            {/* Desktop secondary detail */}
-            {currentAnnouncement.sub && (
-              <span className="hidden md:inline-block text-[#D6B477] text-xs font-normal">
-                • {currentAnnouncement.sub}
-              </span>
-            )}
-
-            {/* Interactive hint on desktop */}
-            <span className="hidden lg:inline-block text-[10px] text-[#D6B477]/80 hover:text-[#D6B477] ml-1 underline decoration-dotted">
-              view →
-            </span>
-          </div>
-
-          {/* Next Arrow Button */}
-          <button
-            type="button"
-            onClick={handleNextAnnouncement}
-            className="p-1 text-[#FFF9F5]/70 hover:text-[#D6B477] hover:bg-white/10 active:scale-90 rounded-full transition-all shrink-0 focus:outline-none"
-            aria-label="Next announcement"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+    <header ref={headerRef} className="site-header sticky top-0 z-50 w-full">
+      <AnnouncementBar onOpenQuiz={onOpenQuiz} onOpenSizing={onOpenSizing} onGo={handleNavClick} />
 
       {/* 2. Main Navigation Bar */}
-      <nav
-        className={`w-full transition-all duration-300 ${isScrolled
-          ? "bg-[#FFF9F5]/90 backdrop-blur-md shadow-md py-3 border-b border-pink-200/50"
-          : "bg-[#FFF9F5]/80 backdrop-blur-sm py-4 border-b border-pink-100"
-          }`}
-      >
+      <nav className="w-full py-3">
         <div className="container-custom flex items-center justify-between gap-4">
           {/* Mobile Menu Button */}
           <button
@@ -209,17 +59,17 @@ export const Navbar = ({
           {/* Brand Logo Text Treatment */}
           <div
             onClick={() => handleNavClick("home")}
-            className="cursor-pointer flex flex-col items-center lg:items-start select-none group shrink-0"
+            className="cursor-pointer flex items-center gap-1.5 select-none group shrink-0"
           >
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
+            <img className="brand-logo-hand" src="/images/logo/round.webp" alt="" />
+            <div className="flex flex-col whitespace-nowrap">
               <span className="brand-logo-text font-serif text-2xl sm:text-3xl font-extrabold tracking-wider text-[#64263C] group-hover:text-[#4E1C2E] transition-colors whitespace-nowrap">
                 GAMES OF GLOSS
               </span>
-              <span className="brand-logo-emoji text-xl shrink-0">💅🏻</span>
+              <span className="text-[10px] tracking-[0.25em] font-sans font-bold uppercase text-[#D6B477] -mt-1 hidden sm:block whitespace-nowrap">
+                Luxury Press-On Atelier
+              </span>
             </div>
-            <span className="text-[10px] tracking-[0.25em] font-sans font-bold uppercase text-[#D6B477] -mt-1 hidden sm:block whitespace-nowrap">
-              Luxury Press-On Atelier
-            </span>
           </div>
 
           {/* Desktop Navigation Links */}

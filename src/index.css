@@ -49,7 +49,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
 }
@@ -1194,8 +1193,39 @@ ul, ol {
   .xl\:text-7xl { font-size: 4.5rem; line-height: 1.05; }
 }
 
+/* The round logo, beside the name */
+.brand-logo-hand { width: auto; height: 54px; flex-shrink: 0; border-radius: 50%; box-shadow: 0 0 0 1px #e6cf9f; }
+
 /* Phone header: keep the logo and bag inside the screen */
 @media (max-width: 639px) {
-  .brand-logo-text { font-size: clamp(1rem, 5.6vw, 1.5rem); }
-  .brand-logo-emoji { display: none; }
+  .brand-logo-text { font-size: clamp(0.9rem, 4.8vw, 1.5rem); }
+  .brand-logo-hand { height: 42px; }
 }
+/* iPads on their side and small laptops: the whole menu on one line */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .site-header .container-custom { gap: 12px; }
+  .site-header .brand-logo-text { font-size: 1.35rem; }
+  .site-header .brand-logo-text + span { font-size: 8px; letter-spacing: 0.2em; }
+  .site-header .brand-logo-hand { height: 48px; }
+  .site-header .container-custom > .lg\:flex { gap: 14px; }
+  .site-header .container-custom > .lg\:flex button { font-size: 0.8rem; letter-spacing: 0; }
+}
+
+/* 20. SMOOTH SCROLLING */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+button, a, [role="button"], .cursor-pointer { touch-action: manipulation; }
+
+/* The bar stays one height and one solid colour: a shrinking, see-through bar moves and re-blurs the page on every frame */
+.site-header nav { background: var(--color-cream); border-bottom: 1px solid var(--color-pink-100); transition: box-shadow 0.25s; }
+.site-header.is-scrolled nav { box-shadow: 0 6px 18px -10px rgba(100, 38, 60, 0.35); }
+
+/* Phones and tablets: blurring what's behind a panel is the heaviest thing they can draw */
+@media (hover: none) {
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+
+/* The page behind an open window stays still. The gutter keeps the width the same when the scrollbar goes. */
+html { scrollbar-gutter: stable; }
+body:has(.shop-page :is(.modal-backdrop, .fixed.inset-0), dialog[open]) { overflow: hidden; }

@@ -35,6 +35,7 @@ export const NEW_PRODUCT = {
     image: "",
     gallery: [],
     finish: "Pearlescent Sheen",
+    quizTags: null,
     colors: ["Blush pink and baby pink"],
     occasions: ["Date night", "Party or vacation"],
     personalityTags: ["Cute and playful", "Soft and delicate"],

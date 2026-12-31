@@ -1,735 +1,274 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import {
-  Sparkles,
-  ArrowRight,
-  ArrowLeft,
-  RotateCcw,
-  Check,
-  Heart,
-  ExternalLink,
-  MessageCircle,
-  Eye,
-  Sliders,
-  AlertCircle
-} from "lucide-react";
-import { QUIZ_QUESTIONS } from "../data/quizQuestions.js";
-import { calculateRecommendations } from "../utils/recommendationEngine.js";
-import { createQuizResultsOrderUrl, createProductOrderUrl } from "../utils/whatsapp.js";
+import { ArrowLeft, Check, MessageCircle, RotateCcw, ShoppingBag, Sparkles } from "lucide-react";
+import { FEATURED_COLLECTIONS } from "../data/products.js";
+import { fetchJewelleryFromDb, fetchProductsFromDb } from "../services/api.js";
+import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, budgetChoices, matchLabel, matchQuiz } from "../utils/quizMatch.js";
+import { createQuizResultsOrderUrl } from "../utils/whatsapp.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
+import { Photo } from "./Photo.jsx";
 
-export const NailVibeQuiz = ({ onSelectProduct, onExploreShop, onClose }) => {
-  // State: 'welcome' | 'quiz' | 'results'
-  const [screen, setScreen] = useState("welcome");
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [answers, setAnswers] = useState({
-    aesthetic: "",
-    length: "",
-    shape: "",
-    colors: [],
-    occasion: "",
-    budget: "",
-    personality: ""
-  });
-  const [results, setResults] = useState(null);
+const LENGTHS = [
+  { id: "Short", hint: "Easy for typing and contact lenses", size: 34 },
+  { id: "Medium", hint: "A bit of length, still practical", size: 48 },
+  { id: "Long", hint: "Makes fingers look slimmer", size: 64 },
+  { id: "Extra Long", hint: "Full drama", size: 82 }
+];
+const SHAPES = [
+  { id: "Almond", hint: "Soft and slimming" },
+  { id: "Oval", hint: "Natural and rounded" },
+  { id: "Square", hint: "Neat, straight tips" },
+  { id: "Coffin / Ballerina", hint: "Tapered with a flat tip" },
+  { id: "Stiletto", hint: "Long, sharp point" }
+];
+const VIBES = {
+  coquette: ["The Coquette Queen 🎀", "Sweet, romantic and all about the tiny details."],
+  "clean-girl": ["The Clean Girl Icon 🤍", "Glossy, fresh and quietly expensive."],
+  "cat-eye": ["The Midnight Muse 🔮", "A little mystery, and a shimmer that moves with you."],
+  baddie: ["The Fearless Baddie 🖤", "Bold, sharp and never background noise."],
+  wedding: ["The Romantic Dreamer 💍", "Soft whites, sparkle and happy tears."],
+  chrome: ["The Glam Goddess ✨", "Mirror shine that catches every light."]
+};
 
-  const currentQ = QUIZ_QUESTIONS[currentQuestionIndex];
-  const totalQuestions = QUIZ_QUESTIONS.length;
+const buildQuestions = (products, covers) => {
+  const caps = budgetChoices(products);
+  return [
+    {
+      key: "looks", max: 2, layout: "photos",
+      title: "Which hands do you wish were yours?", hint: "Go with your first feeling. Pick one or two.", skip: "I love them all",
+      options: LOOKS.map((look) => ({ ...look, image: covers?.[look.id] || FEATURED_COLLECTIONS.find((c) => c.id === look.id)?.image }))
+    },
+    {
+      key: "colors", max: 3, layout: "swatches",
+      title: "Which colours do you wear most?", hint: "Think of your clothes and lipstick. Pick up to three.", skip: "Surprise me",
+      options: COLORS
+    },
+    { key: "art", layout: "photos is-three", title: "How much is happening on the nail?", skip: "Not sure", options: ART_LEVELS },
+    { key: "occasion", layout: "rows", title: "Where are you wearing them first?", skip: "Nowhere special, just for me", options: OCCASIONS },
+    {
+      key: "length", layout: "nails is-four", title: "How long feels like you?", skip: "Not sure, you choose",
+      options: LENGTHS.map((item) => ({ ...item, label: item.id, shape: "Almond" }))
+    },
+    {
+      key: "shape", layout: "nails", title: "Which tip shape do you like?", skip: "Not sure, you choose",
+      options: SHAPES.map((item) => ({ ...item, label: item.id.split(" / ")[0], shape: item.id, size: 62 }))
+    },
+    caps.length > 0 && {
+      key: "budget", layout: "rows", title: "What would you like to spend?", skip: "Any price is fine",
+      options: caps.map((cap) => ({ id: cap, label: `Up to ₹${cap}` }))
+    }
+  ].filter(Boolean);
+};
 
-  // Handle single selection
-  const handleSingleSelect = (key, value) => {
-    setAnswers((prev) => ({
-      ...prev,
-      [key]: value
-    }));
+const Question = ({ question, value, onPick }) => {
+  const picked = question.max ? value || [] : [value];
+  return (
+    <div className={`vibe-options is-${question.layout}`}>
+      {question.options.map((option) => (
+        <button key={option.id} type="button" aria-pressed={picked.includes(option.id)} onClick={() => onPick(option.id)}>
+          {option.image && <Photo src={option.image} alt="" />}
+          {option.swatch && <i className="swatch" style={{ background: `linear-gradient(135deg, ${option.swatch[0]} 50%, ${option.swatch[1]} 50%)` }} />}
+          {option.shape && <span className="tip"><NailShapeIcon shape={option.shape} className="tip-icon" style={{ height: option.size }} /></span>}
+          <span className="words"><b>{option.label}</b>{option.hint && <small>{option.hint}</small>}</span>
+          <Check className="tick" />
+        </button>
+      ))}
+    </div>
+  );
+};
+
+export const NailVibeQuiz = ({ products: startProducts, siteSettings, onSelectProduct, onSelectJewellery, onAddToCart, onExploreShop, onOpenCustomOrder }) => {
+  const [products, setProducts] = useState(startProducts);
+  const [jewellery, setJewellery] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [step, setStep] = useState(0);
+  const [added, setAdded] = useState([]);
+  const topRef = useRef(null);
+  const nextTimer = useRef(null);
+
+  // Ask the shop again each time the quiz opens, so sets added a minute ago are in it
+  useEffect(() => {
+    fetchProductsFromDb().then((list) => Array.isArray(list) && setProducts(list)).catch(() => {});
+    fetchJewelleryFromDb().then((data) => setJewellery(Array.isArray(data) ? data : data?.products || [])).catch(() => {});
+    return () => clearTimeout(nextTimer.current);
+  }, []);
+
+  const questions = useMemo(() => buildQuestions(products, siteSettings?.collectionCovers), [products, siteSettings]);
+  const isDone = step >= questions.length;
+  const question = questions[step];
+  const result = useMemo(() => (isDone ? matchQuiz(answers, products, jewellery) : null), [isDone, answers, products, jewellery]);
+
+  useEffect(() => {
+    topRef.current?.closest(".modal-content")?.scrollTo(0, 0);
+    if (step > 0) topRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  useEffect(() => {
+    if (!isDone) return;
+    confetti({ particleCount: 90, spread: 75, origin: { y: 0.5 }, zIndex: 10000, disableForReducedMotion: true, colors: ["#F3B6CB", "#D6B477", "#64263C", "#FFFFFF"] });
+  }, [isDone]);
+
+  const goTo = (next) => {
+    clearTimeout(nextTimer.current);
+    setStep(next);
   };
 
-  // Handle multi-select for colors
-  const handleColorToggle = (colorId) => {
-    setAnswers((prev) => {
-      const current = prev.colors || [];
-      if (current.includes(colorId)) {
-        return { ...prev, colors: current.filter((c) => c !== colorId) };
-      } else {
-        return { ...prev, colors: [...current, colorId] };
-      }
+  const pick = (id) => {
+    if (question.max) {
+      setAnswers((prev) => {
+        const now = prev[question.key] || [];
+        const next = now.includes(id) ? now.filter((other) => other !== id) : [...now, id].slice(-question.max);
+        return { ...prev, [question.key]: next };
+      });
+      return;
+    }
+    setAnswers((prev) => ({ ...prev, [question.key]: id }));
+    clearTimeout(nextTimer.current);
+    nextTimer.current = setTimeout(() => setStep(step + 1), 320); // long enough to see the choice land
+  };
+
+  const skip = () => {
+    setAnswers((prev) => ({ ...prev, [question.key]: undefined }));
+    goTo(step + 1);
+  };
+
+  const restart = () => {
+    setAnswers({});
+    setAdded([]);
+    goTo(0);
+  };
+
+  if (isDone) {
+    const [best, ...rest] = result.sets;
+    const others = rest.filter((set, i) => set.fit >= 0.45 || i < 2).slice(0, 4);
+    const [vibe, line] = VIBES[result.look];
+    // Her shape and length, when this set comes in them
+    const inHerStyle = (product) => ({
+      ...product,
+      shape: product.availableShapes?.includes(answers.shape) ? answers.shape : product.shape,
+      defaultLength: product.availableLengths?.includes(answers.length) ? answers.length : product.defaultLength
     });
-  };
+    const addSet = (product) => {
+      const set = inHerStyle(product);
+      onAddToCart({ ...set, type: "nails", selectedShape: set.shape, selectedLength: set.defaultLength, selectedSize: set.defaultSize || "M", quantity: 1 });
+      setAdded((prev) => [...prev, product.id]);
+    };
+    const addButton = (product) => (
+      <button type="button" className={`glam-btn ${added.includes(product.id) ? "is-done" : ""}`} onClick={() => addSet(product)}>
+        {added.includes(product.id) ? <><Check />Added</> : <><ShoppingBag />Add to bag</>}
+      </button>
+    );
 
-  // Check if current question is answered
-  const isCurrentAnswered = () => {
-    if (!currentQ) return false;
-    if (currentQ.isMultiSelect) {
-      return Array.isArray(answers[currentQ.key]) && answers[currentQ.key].length > 0;
-    }
-    return Boolean(answers[currentQ.key]);
-  };
+    return (
+      <div className="vibe vibe-result" ref={topRef} tabIndex={-1}>
+        <header>
+          <p>Your nail vibe is</p>
+          <h2>{vibe}</h2>
+          <p>{line}</p>
+        </header>
 
-  // Next / Submit Question
-  const handleNext = () => {
-    if (currentQuestionIndex < totalQuestions - 1) {
-      setCurrentQuestionIndex((prev) => prev + 1);
-    } else {
-      // Calculate results and trigger confetti
-      const calculated = calculateRecommendations(answers);
-      setResults(calculated);
-      setScreen("results");
+        {best ? (
+          <>
+            <article className="vibe-best">
+              <button type="button" className="photo" onClick={() => onSelectProduct(inHerStyle(best.product))} aria-label={`See ${best.product.name}`}>
+                <Photo src={best.product.image} alt="" />
+                <span><Sparkles />{matchLabel(best)}</span>
+              </button>
+              <div>
+                <h3>{best.product.name}</h3>
+                <p className="product-price"><b>₹{best.product.price}</b>{best.product.originalPrice > best.product.price && <s>₹{best.product.originalPrice}</s>}</p>
+                {best.reasons.length > 0 && <ul>{best.reasons.slice(0, 4).map((reason) => <li key={reason}><Check />{reason}</li>)}</ul>}
+                {addButton(best.product)}
+                <button type="button" className="product-more" onClick={() => onSelectProduct(inHerStyle(best.product))}>See photos and details</button>
+              </div>
+            </article>
 
-      // Celebrate with luxury gold & pink confetti burst
-      try {
-        confetti({
-          particleCount: 90,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ["#F3B6CB", "#D6B477", "#64263C", "#FFF9F5", "#F8DCE5"]
-        });
-      } catch (err) {
-        console.error("Confetti trigger skipped:", err);
-      }
-    }
-  };
+            {(best.fit < 0.6 || result.missingColors.length > 0) && (
+              <div className="vibe-custom">
+                <p>
+                  {result.missingColors.length > 0
+                    ? `We don't have a ready set in ${result.missingColors.join(" or ")} yet, but our artists can make one for you.`
+                    : "Not quite it? Our artists can make exactly what you pictured."}
+                </p>
+                <button type="button" className="glam-btn is-light" onClick={onOpenCustomOrder}>Ask for a custom set</button>
+              </div>
+            )}
 
-  // Previous Question
-  const handleBack = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex((prev) => prev - 1);
-    } else {
-      setScreen("welcome");
-    }
-  };
+            {others.length > 0 && (
+              <section>
+                <h3>{others[0].fit >= 0.6 ? "You'd love these too" : "More to look at"}</h3>
+                <div className="vibe-more">
+                  {others.map(({ product, fit, isOpen, reasons }) => (
+                    <article key={product.id}>
+                      <button type="button" onClick={() => onSelectProduct(inHerStyle(product))}>
+                        <Photo src={product.image} alt="" />
+                        {fit >= 0.6 && !isOpen && <small>{matchLabel({ fit })}</small>}
+                        <b>{product.name}</b>
+                      </button>
+                      <p>{reasons[0] || "Something a little different"}</p>
+                      <strong>₹{product.price}</strong>
+                      {addButton(product)}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        ) : (
+          <p className="vibe-custom">New sets are on their way. Tell us your vibe and we'll make one for you.</p>
+        )}
 
-  // Retake Quiz
-  const handleRetake = () => {
-    setAnswers({
-      aesthetic: "",
-      length: "",
-      shape: "",
-      colors: [],
-      occasion: "",
-      budget: "",
-      personality: ""
-    });
-    setCurrentQuestionIndex(0);
-    setResults(null);
-    setScreen("welcome");
-  };
+        {result.jewellery.length > 0 && (
+          <section>
+            <h3>Finish the look</h3>
+            <div className="vibe-more">
+              {result.jewellery.map((item) => (
+                <article key={item.id || item.customId}>
+                  <button type="button" onClick={() => onSelectJewellery(item)}>
+                    <Photo src={item.image} alt="" />
+                    <b>{item.name}</b>
+                  </button>
+                  <strong>₹{item.price}</strong>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <footer>
+          <a className="glam-btn vibe-wa" href={createQuizResultsOrderUrl({ vibe, answers, sets: result.sets.slice(0, 3) })} target="_blank" rel="noopener noreferrer">
+            <MessageCircle />Ask us on WhatsApp
+          </a>
+          <button type="button" className="glam-btn is-light" onClick={onExploreShop}>See all nail sets</button>
+          <button type="button" className="product-more" onClick={restart}><RotateCcw />Start again</button>
+        </footer>
+      </div>
+    );
+  }
+
+  const count = question.max ? (answers[question.key] || []).length : 0;
 
   return (
-    <div className="w-full max-w-4xl mx-auto py-4 px-4 sm:px-6">
-      {/* 1. WELCOME SCREEN */}
-      {screen === "welcome" && (
-        <div className="glass-panel p-8 sm:p-12 text-center relative overflow-hidden shadow-2xl border border-pink-200/50">
-          {/* Decorative floating sparkles */}
-          <div className="absolute top-6 left-8 text-2xl animate-sparkle select-none">✨</div>
-          <div className="absolute bottom-6 right-8 text-2xl animate-sparkle select-none" style={{ animationDelay: "1.2s" }}>
-            💖
-          </div>
-          <div className="absolute top-10 right-14 text-xl animate-sparkle select-none" style={{ animationDelay: "2s" }}>
-            🎀
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pink-100/80 text-[#64263C] text-xs font-bold uppercase tracking-widest mb-6 border border-pink-200">
-            <Sparkles className="w-3.5 h-3.5 text-[#D6B477]" />
-            Signature Beauty Consultation
-          </div>
-
-          <h2 className="text-3xl sm:text-5xl font-serif text-[#64263C] mb-4 leading-tight">
-            Let's Find Your Nail Vibe <span className="font-normal">💅🏻</span>
-          </h2>
-
-          <p className="text-base sm:text-lg text-[#5A5255] max-w-2xl mx-auto mb-8 font-light leading-relaxed">
-            Your nails should match your energy. Tell us a little about yourself and we'll reveal the curated sets you'll fall head-over-heels in love with.
-          </p>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-10 text-left">
-            <div className="p-3.5 bg-white/70 rounded-2xl border border-pink-100">
-              <span className="text-xl mb-1 block">🎀</span>
-              <div className="font-semibold text-xs text-[#242124]">Personalized</div>
-              <div className="text-[11px] text-[#5A5255]">Tailored to your aesthetic</div>
-            </div>
-            <div className="p-3.5 bg-white/70 rounded-2xl border border-pink-100">
-              <span className="text-xl mb-1 block">✨</span>
-              <div className="font-semibold text-xs text-[#242124]">7 Fun Questions</div>
-              <div className="text-[11px] text-[#5A5255]">Takes under 60 seconds</div>
-            </div>
-            <div className="p-3.5 bg-white/70 rounded-2xl border border-pink-100">
-              <span className="text-xl mb-1 block">💌</span>
-              <div className="font-semibold text-xs text-[#242124]">Direct WhatsApp</div>
-              <div className="text-[11px] text-[#5A5255]">Instant stylist order link</div>
-            </div>
-            <div className="p-3.5 bg-white/70 rounded-2xl border border-pink-100">
-              <span className="text-xl mb-1 block">💎</span>
-              <div className="font-semibold text-xs text-[#242124]">Zero Guesswork</div>
-              <div className="text-[11px] text-[#5A5255]">Shape, length & budget match</div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <button
-              onClick={() => setScreen("quiz")}
-              className="btn-primary w-full sm:w-auto px-10 py-4 text-base font-semibold shadow-lg group"
-            >
-              <span>Let's Play</span>
-              <Sparkles className="w-4 h-4 text-[#D6B477] group-hover:rotate-12 transition-transform" />
-            </button>
-            {onClose && (
-              <button
-                onClick={onClose}
-                className="text-xs uppercase tracking-wider text-[#5A5255] hover:text-[#64263C] underline py-2"
-              >
-                Maybe Later
-              </button>
-            )}
-          </div>
+    <div className="vibe" ref={topRef} tabIndex={-1}>
+      <div className="vibe-top">
+        <button type="button" onClick={() => goTo(step - 1)} disabled={step === 0} aria-label="Back"><ArrowLeft /></button>
+        {/* A little hand that gets painted as she goes */}
+        <div className="vibe-progress" role="img" aria-label={`Question ${step + 1} of ${questions.length}`}>
+          {questions.map((q, i) => <i key={q.key} className={i < step ? "is-painted" : i === step ? "is-now" : ""} />)}
         </div>
-      )}
+      </div>
 
-      {/* 2. QUIZ QUESTIONS SCREEN */}
-      {screen === "quiz" && currentQ && (
-        <div className="glass-panel p-6 sm:p-10 border border-pink-200/60 shadow-xl transition-all duration-300">
-          {/* Top Bar: Progress and Back button */}
-          <div className="flex items-center justify-between gap-4 mb-6 pb-4 border-b border-pink-100">
-            <button
-              onClick={handleBack}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A5255] hover:text-[#64263C] transition-colors py-1 px-2.5 rounded-lg hover:bg-pink-50"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
-            </button>
+      <div className="vibe-question" key={question.key}>
+        <h2>{question.title}</h2>
+        {question.hint && <p>{question.hint}</p>}
+        <Question question={question} value={answers[question.key]} onPick={pick} />
+      </div>
 
-            <div className="text-center">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#64263C]">
-                Question {currentQuestionIndex + 1} of {totalQuestions}
-              </span>
-            </div>
-
-            <div className="text-xs text-[#5A5255] font-medium">
-              {Math.round(((currentQuestionIndex + 1) / totalQuestions) * 100)}%
-            </div>
-          </div>
-
-          {/* Smooth Progress Bar */}
-          <div className="w-full bg-pink-100/60 h-2 rounded-full overflow-hidden mb-8">
-            <div
-              className="h-full bg-gradient-to-r from-[#F3B6CB] via-[#D6B477] to-[#64263C] transition-all duration-500 ease-out rounded-full"
-              style={{ width: `${((currentQuestionIndex + 1) / totalQuestions) * 100}%` }}
-            />
-          </div>
-
-          {/* Question Title & Prompt */}
-          <div className="text-center mb-8">
-            <h3 className="text-2xl sm:text-3xl font-serif text-[#64263C] mb-2">
-              {currentQ.title}
-            </h3>
-            <p className="text-xs sm:text-sm text-[#5A5255] max-w-lg mx-auto">
-              {currentQ.subtitle}
-            </p>
-            {currentQ.isMultiSelect && (
-              <span className="inline-block mt-2 px-3 py-1 bg-pink-100 text-[#64263C] text-[11px] font-bold rounded-full">
-                ✨ Select all colors that match your vibe
-              </span>
-            )}
-          </div>
-
-          {/* Question Options Renderers */}
-          <div className="mb-10">
-            {/* A. Aesthetic Cards (Question 1) */}
-            {currentQ.key === "aesthetic" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {currentQ.options.map((option) => {
-                  const isSelected = answers.aesthetic === option.id;
-                  return (
-                    <div
-                      key={option.id}
-                      onClick={() => handleSingleSelect("aesthetic", option.id)}
-                      className={`cursor-pointer rounded-2xl overflow-hidden border-2 transition-all duration-300 relative group flex flex-col ${
-                        isSelected
-                          ? "border-[#64263C] bg-white shadow-xl scale-[1.02]"
-                          : "border-pink-100/80 bg-white/70 hover:border-pink-300 hover:shadow-md"
-                      }`}
-                    >
-                      <div className="h-36 overflow-hidden relative">
-                        <img
-                          src={option.image}
-                          alt={option.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                        <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 text-[#64263C] text-[10px] font-bold shadow">
-                          {option.badge}
-                        </span>
-                      </div>
-                      <div className="p-4 flex-1 flex flex-col justify-between">
-                        <div>
-                          <div className="font-serif font-bold text-base text-[#64263C] mb-1 flex items-center justify-between">
-                            <span>{option.title}</span>
-                            {isSelected && (
-                              <span className="w-5 h-5 rounded-full bg-[#64263C] text-white flex items-center justify-center text-xs">
-                                <Check className="w-3 h-3" />
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-[#5A5255] leading-relaxed">{option.desc}</p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* B. Length Options (Question 2) */}
-            {currentQ.key === "length" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
-                {currentQ.options.map((option) => {
-                  const isSelected = answers.length === option.id;
-                  return (
-                    <div
-                      key={option.id}
-                      onClick={() => handleSingleSelect("length", option.id)}
-                      className={`cursor-pointer p-5 rounded-2xl border-2 transition-all duration-300 flex items-start gap-4 ${
-                        isSelected
-                          ? "border-[#64263C] bg-white shadow-lg ring-2 ring-pink-200"
-                          : "border-pink-100 bg-white/70 hover:border-pink-300 hover:bg-white"
-                      }`}
-                    >
-                      <div
-                        className={`w-12 h-12 rounded-xl flex items-center justify-center text-lg shrink-0 ${
-                          isSelected ? "bg-[#64263C] text-[#FFF9F5]" : "bg-pink-100/70 text-[#64263C]"
-                        }`}
-                      >
-                        {option.id === "Short" && "💅"}
-                        {option.id === "Medium" && "✨"}
-                        {option.id === "Long" && "👑"}
-                        {option.id === "Extra Long" && "⚡"}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-serif font-bold text-base text-[#242124]">{option.title}</span>
-                          <span className="text-[11px] font-bold text-[#D6B477] bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                            {option.tag}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#5A5255] leading-relaxed">{option.desc}</p>
-                      </div>
-                      {isSelected && (
-                        <div className="w-5 h-5 rounded-full bg-[#64263C] text-white flex items-center justify-center text-xs shrink-0 self-center">
-                          <Check className="w-3 h-3" />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* C. Shape Options with custom visual silhouettes (Question 3) */}
-            {currentQ.key === "shape" && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-                {currentQ.options.map((option) => {
-                  const isSelected = answers.shape === option.id;
-                  return (
-                    <div
-                      key={option.id}
-                      onClick={() => handleSingleSelect("shape", option.id)}
-                      className={`cursor-pointer p-4 rounded-2xl border-2 transition-all duration-300 text-center flex flex-col items-center justify-between ${
-                        isSelected
-                          ? "border-[#64263C] bg-white shadow-xl scale-[1.03]"
-                          : "border-pink-100 bg-white/70 hover:border-pink-300 hover:bg-white"
-                      }`}
-                    >
-                      <div className="w-16 h-20 mb-3 flex items-center justify-center bg-pink-50/70 rounded-xl p-2 border border-pink-100">
-                        <NailShapeIcon
-                          shape={option.shapeIcon}
-                          className="w-8 h-14"
-                          color={isSelected ? "#64263C" : "#F3B6CB"}
-                        />
-                      </div>
-                      <div className="font-serif font-bold text-sm text-[#64263C] mb-1">{option.title}</div>
-                      <p className="text-[11px] text-[#5A5255] leading-snug line-clamp-2">{option.desc}</p>
-                      {isSelected && (
-                        <span className="mt-2 text-[10px] uppercase font-bold text-white bg-[#64263C] px-2 py-0.5 rounded-full flex items-center gap-1">
-                          <Check className="w-2.5 h-2.5" /> Selected
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* D. Color Palette Options (Question 4 - Multi-select) */}
-            {currentQ.key === "colors" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 max-w-3xl mx-auto">
-                {currentQ.options.map((option) => {
-                  const isSelected = Array.isArray(answers.colors) && answers.colors.includes(option.id);
-                  return (
-                    <div
-                      key={option.id}
-                      onClick={() => handleColorToggle(option.id)}
-                      className={`cursor-pointer p-4 rounded-2xl border-2 transition-all duration-300 flex items-center gap-3.5 ${
-                        isSelected
-                          ? "border-[#64263C] bg-white shadow-md ring-2 ring-pink-200"
-                          : "border-pink-100 bg-white/70 hover:border-pink-300 hover:bg-white"
-                      }`}
-                    >
-                      {/* Color Swatch Circles */}
-                      <div className="flex items-center -space-x-2 shrink-0">
-                        {option.swatch.map((hex, i) => (
-                          <div
-                            key={i}
-                            className="w-7 h-7 rounded-full border-2 border-white shadow-sm"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                      </div>
-
-                      <div className="flex-1">
-                        <div className="font-serif font-semibold text-sm text-[#242124]">{option.title}</div>
-                        <div className="text-[11px] text-[#5A5255]">{option.desc}</div>
-                      </div>
-
-                      <div
-                        className={`w-5 h-5 rounded-md flex items-center justify-center transition-colors ${
-                          isSelected ? "bg-[#64263C] text-white" : "border border-pink-300 bg-white"
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3.5 h-3.5" />}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* E. Occasion Options (Question 5) */}
-            {currentQ.key === "occasion" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-2xl mx-auto">
-                {currentQ.options.map((option) => {
-                  const isSelected = answers.occasion === option.id;
-                  return (
-                    <div
-                      key={option.id}
-                      onClick={() => handleSingleSelect("occasion", option.id)}
-                      className={`cursor-pointer p-4 rounded-2xl border-2 transition-all duration-300 flex items-center justify-between ${
-                        isSelected
-                          ? "border-[#64263C] bg-white shadow-lg ring-2 ring-pink-200"
-                          : "border-pink-100 bg-white/70 hover:border-pink-300 hover:bg-white"
-                      }`}
-                    >
-                      <div>
-                        <div className="font-serif font-bold text-base text-[#64263C] mb-0.5">{option.title}</div>
-                        <p className="text-xs text-[#5A5255]">{option.desc}</p>
-                      </div>
-                      {isSelected && (
-                        <div className="w-5 h-5 rounded-full bg-[#64263C] text-white flex items-center justify-center text-xs shrink-0">
-                          <Check className="w-3 h-3" />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* F. Budget Options (Question 6) */}
-            {currentQ.key === "budget" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
-                {currentQ.options.map((option) => {
-                  const isSelected = answers.budget === option.id;
-                  return (
-                    <div
-                      key={option.id}
-                      onClick={() => handleSingleSelect("budget", option.id)}
-                      className={`cursor-pointer p-5 rounded-2xl border-2 transition-all duration-300 flex items-center justify-between ${
-                        isSelected
-                          ? "border-[#64263C] bg-white shadow-lg ring-2 ring-pink-200"
-                          : "border-pink-100 bg-white/70 hover:border-pink-300 hover:bg-white"
-                      }`}
-                    >
-                      <div>
-                        <div className="font-serif font-bold text-lg text-[#64263C] mb-1">{option.title}</div>
-                        <p className="text-xs text-[#5A5255]">{option.desc}</p>
-                      </div>
-                      <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-                          isSelected ? "bg-[#64263C] text-white" : "border-2 border-pink-300"
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3.5 h-3.5" />}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* G. Personality / Feel (Question 7) */}
-            {currentQ.key === "personality" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 max-w-3xl mx-auto">
-                {currentQ.options.map((option) => {
-                  const isSelected = answers.personality === option.id;
-                  return (
-                    <div
-                      key={option.id}
-                      onClick={() => handleSingleSelect("personality", option.id)}
-                      className={`cursor-pointer p-4 rounded-2xl border-2 transition-all duration-300 text-center flex flex-col justify-between ${
-                        isSelected
-                          ? "border-[#64263C] bg-white shadow-lg ring-2 ring-pink-200 scale-[1.02]"
-                          : "border-pink-100 bg-white/70 hover:border-pink-300 hover:bg-white"
-                      }`}
-                    >
-                      <div className="font-serif font-bold text-base text-[#64263C] mb-1">{option.title}</div>
-                      <p className="text-xs text-[#5A5255] mb-2">{option.desc}</p>
-                      {isSelected ? (
-                        <span className="text-[10px] font-bold text-[#64263C] bg-pink-100 py-0.5 rounded-full">
-                          Selected ✨
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-pink-400">Click to choose</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Bottom Next / Reveal Button */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-pink-100">
-            <span className="text-xs text-[#5A5255]">
-              {currentQ.isMultiSelect
-                ? `${answers.colors.length} color palette(s) selected`
-                : isCurrentAnswered()
-                ? "Answer recorded ✨"
-                : "Please make a selection to continue"}
-            </span>
-
-            <button
-              onClick={handleNext}
-              disabled={!isCurrentAnswered()}
-              className={`w-full sm:w-auto px-8 py-3.5 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-300 ${
-                isCurrentAnswered()
-                  ? "bg-[#64263C] text-[#FFF9F5] hover:bg-[#4E1C2E] shadow-lg hover:shadow-xl cursor-pointer"
-                  : "bg-gray-200 text-gray-400 cursor-not-allowed opacity-60"
-              }`}
-            >
-              <span>{currentQuestionIndex === totalQuestions - 1 ? "Reveal My Nail Vibe ✨" : "Continue"}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 3. SIGNATURE RESULTS SCREEN */}
-      {screen === "results" && results && (
-        <div className="glass-panel p-6 sm:p-12 shadow-2xl border border-pink-200/80 animate-fade-in">
-          {/* Header Banner */}
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pink-100/90 text-[#64263C] text-xs font-bold uppercase tracking-widest mb-4 border border-pink-200 shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-[#D6B477]" />
-              Stylist Consultation Complete
-            </div>
-
-            <h2 className="text-3xl sm:text-5xl font-serif text-[#64263C] mb-2">
-              Your Nail Vibe Is In! ✨
-            </h2>
-
-            <div className="text-xl sm:text-2xl font-serif font-bold text-[#D6B477] mb-3">
-              {results.archetype.title}
-            </div>
-
-            <p className="text-sm sm:text-base text-[#5A5255] font-light leading-relaxed mb-6">
-              {results.archetype.description}
-            </p>
-
-            {/* Profile Summary Pills */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <span className="px-3 py-1 bg-white/90 text-[#64263C] text-xs font-semibold rounded-full border border-pink-200 shadow-sm">
-                Aesthetic: {answers.aesthetic}
-              </span>
-              <span className="px-3 py-1 bg-white/90 text-[#64263C] text-xs font-semibold rounded-full border border-pink-200 shadow-sm">
-                Shape: {answers.shape}
-              </span>
-              <span className="px-3 py-1 bg-white/90 text-[#64263C] text-xs font-semibold rounded-full border border-pink-200 shadow-sm">
-                Length: {answers.length}
-              </span>
-              <span className="px-3 py-1 bg-white/90 text-[#64263C] text-xs font-semibold rounded-full border border-pink-200 shadow-sm">
-                Occasion: {answers.occasion}
-              </span>
-              <span className="px-3 py-1 bg-[#F5E8D8] text-[#79571D] text-xs font-semibold rounded-full border border-[#D6B477] shadow-sm">
-                Budget: {answers.budget}
-              </span>
-            </div>
-          </div>
-
-          {/* Budget Notice if applicable */}
-          {results.budgetNotice && (
-            <div className="max-w-2xl mx-auto mb-8 p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-[#79571D] flex items-start gap-3">
-              <AlertCircle className="w-4 h-4 text-[#D6B477] shrink-0 mt-0.5" />
-              <span>{results.budgetNotice}</span>
-            </div>
-          )}
-
-          {/* Top 3 Perfect Matches */}
-          <div className="mb-12">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-xl sm:text-2xl font-serif text-[#64263C]">Your Perfect Matches</h3>
-                <p className="text-xs text-[#5A5255]">Hand-selected based on your shape, aesthetic, and color profile</p>
-              </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#D6B477] bg-pink-50 px-3 py-1 rounded-full border border-pink-100">
-                Top 3 Curations
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {results.topMatches.map((matchItem, index) => {
-                const { product, matchPercentage, matchReasons } = matchItem;
-                const orderUrl = createProductOrderUrl({
-                  product,
-                  selectedShape: answers.shape || product.shape,
-                  selectedLength: answers.length || product.defaultLength,
-                  selectedSize: "M"
-                });
-
-                return (
-                  <div
-                    key={product.id}
-                    className="glass-card overflow-hidden flex flex-col justify-between border border-pink-200/80 rounded-2xl relative group bg-white"
-                  >
-                    {/* Rank Badge */}
-                    <div className="relative h-56 overflow-hidden">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
-
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#64263C] text-white text-[11px] font-bold shadow">
-                        #{index + 1} Match
-                      </span>
-
-                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-[#64263C] text-[11px] font-bold shadow border border-pink-100 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-[#D6B477]" />
-                        {matchPercentage}% Vibe Match
-                      </span>
-
-                      <div className="absolute bottom-3 left-3 right-3 text-white">
-                        <span className="text-[11px] font-medium tracking-wide uppercase opacity-90 block">
-                          {product.collection}
-                        </span>
-                        <h4 className="font-serif font-bold text-lg text-white drop-shadow-sm">
-                          {product.name}
-                        </h4>
-                      </div>
-                    </div>
-
-                    <div className="p-4 flex-1 flex flex-col justify-between">
-                      {/* Pricing & Specs */}
-                      <div className="mb-4">
-                        <div className="flex items-baseline justify-between mb-2">
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-xl font-bold text-[#64263C]">₹{product.price}</span>
-                            <span className="text-xs text-gray-400 line-through">₹{product.originalPrice}</span>
-                          </div>
-                          <span className="text-xs text-[#5A5255] font-medium">
-                            {product.shape} • {answers.length || product.defaultLength}
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-[#5A5255] line-clamp-2 mb-3">
-                          {product.shortDescription}
-                        </p>
-
-                        {/* Why this matches you explanation tags */}
-                        <div className="bg-pink-50/70 p-3 rounded-xl border border-pink-100/80 mb-3">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#64263C] block mb-1">
-                            Why this matches you:
-                          </span>
-                          <ul className="space-y-1">
-                            {matchReasons.slice(0, 3).map((reason, rIdx) => (
-                              <li key={rIdx} className="text-[11px] text-[#5A5255] flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#D6B477] shrink-0" />
-                                <span>{reason}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-
-                      {/* Action buttons */}
-                      <div className="space-y-2">
-                        <a
-                          href={orderUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-whatsapp w-full text-xs font-bold py-2.5 shadow-sm"
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                          <span>Order on WhatsApp</span>
-                        </a>
-
-                        <button
-                          onClick={() => onSelectProduct && onSelectProduct(product)}
-                          className="w-full py-2 rounded-full border border-pink-200 text-xs font-semibold text-[#64263C] hover:bg-pink-50 transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View Product Details</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Master WhatsApp Action & Retake Options */}
-          <div className="p-6 rounded-2xl bg-gradient-to-r from-pink-50 via-white to-pink-50 border border-pink-200 text-center max-w-2xl mx-auto mb-8 shadow-sm">
-            <h4 className="font-serif font-bold text-lg text-[#64263C] mb-2">
-              Ready to Order Your Vibe?
-            </h4>
-            <p className="text-xs text-[#5A5255] mb-5">
-              WhatsApp opens with your complete stylist profile and top recommendations prefilled for instant ordering and custom sizing support.
-            </p>
-
-            <a
-              href={createQuizResultsOrderUrl({ quizResults: results })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary w-full sm:w-auto px-8 py-3.5 text-sm font-semibold shadow-md inline-flex items-center gap-2 mb-3"
-            >
-              <MessageCircle className="w-4 h-4 text-emerald-300" />
-              <span>Chat With Stylist & Order on WhatsApp</span>
-            </a>
-
-            <p className="text-[11px] text-[#5A5255]">
-              💌 No automated charges. You can review your message and confirm sizes with us directly.
-            </p>
-          </div>
-
-          {/* Navigation Controls */}
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-4 border-t border-pink-100">
-            <button
-              onClick={handleRetake}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-pink-300 text-xs font-bold text-[#64263C] hover:bg-pink-100 transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retake Quiz</span>
-            </button>
-
-            <button
-              onClick={() => onExploreShop && onExploreShop()}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#64263C] text-[#FFF9F5] text-xs font-bold hover:bg-[#4E1C2E] transition-colors shadow-sm"
-            >
-              <span>Explore All Nail Sets</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
+      <div className="vibe-next">
+        {count > 0
+          ? <button type="button" className="glam-btn" onClick={() => goTo(step + 1)}>Next</button>
+          : <button type="button" className="glam-btn is-light" onClick={skip}>{question.skip}</button>}
+      </div>
     </div>
   );
 };

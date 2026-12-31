@@ -102,20 +102,7 @@ export const getStoredProducts = () => {
       return INITIAL_PRODUCTS;
     }
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      const hasCatEye = parsed.some(
-        (p) => p.id === "velvet-cateye-aura" || p.collection?.includes("Cat Eye")
-      );
-      if (!hasCatEye && parsed.length > 0) {
-        parsed.push(VELVET_CATEYE_TEMPLATE);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-        } catch {
-          // Ignore quota error
-        }
-      }
-      return parsed;
-    }
+    if (Array.isArray(parsed)) return parsed; // exactly what the shop last sent
     return INITIAL_PRODUCTS;
   } catch (err) {
     console.error("Failed to read products from localStorage:", err);

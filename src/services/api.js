@@ -636,3 +636,37 @@ export const updateSiteSettings = async (settings) => {
   return data.settings;
 };
 
+
+// ============================================================================
+// CUSTOMER REVIEWS API
+// ============================================================================
+
+const readReply = async (res, fallback) => {
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.success) throw new Error(data?.message || fallback);
+  return data;
+};
+
+/** Approved reviews of one product, or the homepage's when no product is given: { reviews, summary } */
+export const fetchReviews = async (productId = "") =>
+  readReply(await fetch(`${API_BASE}/api/reviews${productId ? `?product=${encodeURIComponent(productId)}` : ""}`), "Couldn't load the reviews");
+
+/** Send a customer's review. It shows in the shop once an admin approves it. */
+export const submitReview = async (formData) =>
+  readReply(await fetch(`${API_BASE}/api/reviews`, { method: "POST", body: formData }), "Your review didn't send. Please try again.");
+
+export const fetchReviewsAdmin = async (status) =>
+  readReply(await fetch(`${API_BASE}/api/admin/reviews/all?status=${status}`, { headers: getAuthHeaders() }), "Couldn't load the reviews");
+
+export const updateReviewAdmin = async (id, changes) =>
+  (await readReply(
+    await fetch(`${API_BASE}/api/admin/reviews/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      body: JSON.stringify(changes)
+    }),
+    "Couldn't save that. Please try again."
+  )).review;
+
+export const deleteReviewAdmin = async (id) =>
+  readReply(await fetch(`${API_BASE}/api/admin/reviews/${id}`, { method: "DELETE", headers: getAuthHeaders() }), "Couldn't delete that. Please try again.");

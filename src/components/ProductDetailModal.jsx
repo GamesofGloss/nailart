@@ -12,6 +12,8 @@ import {
 import { createProductOrderUrl } from "../utils/whatsapp.js";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
+import { ProductReviews } from "./ProductReviews.jsx";
+import { Photo } from "./Photo.jsx";
 
 export const ProductDetailModal = ({
   product,
@@ -94,7 +96,8 @@ export const ProductDetailModal = ({
             {/* Left: Gallery & Zoom Preview */}
             <div>
               <div className="relative h-80 sm:h-96 w-full rounded-2xl overflow-hidden bg-pink-100/40 border border-pink-200 mb-4 shadow-sm">
-                <img
+                <Photo
+                  isLarge
                   src={selectedImage}
                   alt={product.name}
                   className="w-full h-full object-cover transition-all duration-300"
@@ -116,7 +119,7 @@ export const ProductDetailModal = ({
                         : "border-pink-200 opacity-70 hover:opacity-100"
                         }`}
                     >
-                      <img src={img} alt={`${product.name} thumb ${idx}`} className="w-full h-full object-cover" />
+                      <Photo src={img} alt={`${product.name} thumb ${idx}`} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -379,6 +382,7 @@ export const ProductDetailModal = ({
               </div>
             </div>
           </div>
+          <ProductReviews product={product} />
         </div>
       </div>
     </div>

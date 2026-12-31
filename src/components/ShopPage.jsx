@@ -155,7 +155,7 @@ export const ShopPage = ({
   };
 
   return (
-    <div className="py-8 sm:py-12 bg-[#FFF9F5]">
+    <div className="shop-list py-8 sm:py-12">
       <div className="container-custom">
         {/* Page Header */}
         <div className="text-center max-w-2xl mx-auto mb-10">
@@ -221,7 +221,7 @@ export const ShopPage = ({
             </div>
 
             <span className="text-xs font-bold text-[#64263C] whitespace-nowrap">
-              {filteredProducts.length} Sets
+              {filteredProducts.length} {filteredProducts.length === 1 ? "set" : "sets"}
             </span>
           </div>
         </div>
@@ -456,7 +456,7 @@ export const ShopPage = ({
                 </div>
               </div>
             ) : filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="product-grid">
                 {filteredProducts.map((product) => (
                   <ProductCard
                     key={product.id}

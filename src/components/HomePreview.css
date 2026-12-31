@@ -40,6 +40,9 @@
 .home-preview .edit-spot.is-card span { min-height: 34px; margin-bottom: -18px; padding: 0 14px; border: 1px solid #e3c3cf; }
 .home-preview .edit-spot.is-card:hover { background: rgb(100 38 60 / 0.06); }
 
+.home-preview .edit-spot.is-nail { align-items: center; justify-content: center; padding: 0; }
+.home-preview .edit-spot.is-nail span { padding: 0 12px; }
+
 .home-preview .add-review {
   display: flex;
   align-items: center;
@@ -56,3 +59,20 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Room for the heading's edit button above the numbers */
+.home-preview .stats-spot { margin-top: 46px; }
+
+/* The About page */
+.home-preview .edit-spot.is-row { align-items: center; justify-content: flex-end; padding: 0; border-width: 2px; border-color: #d6a9b9; border-radius: 14px; }
+.home-preview .edit-spot.is-row span { min-height: 40px; border: 1px solid #e3c3cf; }
+.home-preview .edit-spot.is-row:hover { background: rgb(100 38 60 / 0.06); }
+.home-preview .about-born { padding-top: 14px; }
+.home-preview .about-born .edit-spot { inset: 0 8px 12px; border-color: #f1d9ab; }
+.home-preview .about-born .edit-spot span { margin-bottom: -2px; }
+.home-preview .about-window { height: 560px; }
+.home-preview .about-born p { padding-bottom: 28px; }
+.home-preview .about-layers .is-spot { position: static; padding: 0; border: 0; opacity: 1; }
+.home-preview .about-title { position: relative; padding-bottom: 50px; }
+.home-preview .about-title .edit-spot { inset: 6px 8px 8px; }
+.home-preview .about-title .edit-spot span { margin-bottom: -8px; }

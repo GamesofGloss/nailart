@@ -4,6 +4,7 @@ import { FeaturedCollections } from "./FeaturedCollections.jsx";
 import { BestsellersSection } from "./BestsellersSection.jsx";
 import { BrandStory } from "./BrandStory.jsx";
 import { QuizBanner } from "./QuizBanner.jsx";
+import { WhatsInTheBox } from "./WhatsInTheBox.jsx";
 import { CustomerReviews } from "./CustomerReviews.jsx";
 
 // Used by the shop and by the admin's homepage editor, so both always show the same page.
@@ -42,8 +43,9 @@ export const HomePage = ({
       onToggleWishlist={onToggleWishlist}
       onExploreShop={onExploreShop}
     />
-    <BrandStory onOpenCustomOrder={onOpenCustomOrder} onOpenQuiz={onOpenQuiz} />
     <QuizBanner onOpenQuiz={onOpenQuiz} />
+    <WhatsInTheBox siteSettings={siteSettings} onEdit={onEdit} />
+    <BrandStory />
     <CustomerReviews siteSettings={siteSettings} onEdit={onEdit} />
   </>
 );

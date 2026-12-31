@@ -77,6 +77,14 @@ const ProductSchema = new mongoose.Schema(
       type: [String],
       default: ["Cute and playful", "Expensive and luxurious", "Soft and delicate"]
     },
+    // What the quiz matches on. null means it reads the name, collection and description instead.
+    quizTags: {
+      type: new mongoose.Schema(
+        { looks: [String], colors: [String], occasions: [String], art: { type: Number, min: 0, max: 2, default: 1 } },
+        { _id: false }
+      ),
+      default: null
+    },
     finish: {
       type: String,
       default: "Pearlescent Sheen"

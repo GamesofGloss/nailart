@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Gem, Home, Package, Plus, Settings, Sparkles, Sun, Ticket } from "lucide-react";
+import { Gem, Heart, Home, MessageCircleHeart, Package, Plus, Settings, Sparkles, Sun, Ticket } from "lucide-react";
 import { adminLogin, adminLogout, clearAdminSession, isAuthenticated } from "../services/api.js";
+import { AdminAbout } from "./admin/AdminAbout.jsx";
 import { AdminHomepage } from "./admin/AdminHomepage.jsx";
 import { AdminProducts } from "./admin/AdminProducts.jsx";
+import { AdminReviews } from "./admin/AdminReviews.jsx";
 import { AdminSettings } from "./admin/AdminSettings.jsx";
 import { AdminSpins } from "./admin/AdminSpins.jsx";
 import { AdminToday } from "./admin/AdminToday.jsx";
@@ -48,6 +50,7 @@ const SignIn = ({ message, onSignedIn, onBack }) => {
     <div className="adm sign-in">
       <div className="sign-in-art"><img src="/images/hero_nail.jpg" alt="" /></div>
       <form className="stack" onSubmit={handleSubmit} noValidate>
+        <img className="sign-in-logo" src="/images/logo/round.webp" alt="" />
         <h1>Games of Gloss admin</h1>
         <label>Username<input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck="false" /></label>
         <label>Password<input type={isShown ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
@@ -60,13 +63,14 @@ const SignIn = ({ message, onSignedIn, onBack }) => {
   );
 };
 
-const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJewelleryItem, onOpenShop, onOpenJewellery, onOpenHome, onSignedOut }) => {
+const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJewelleryItem, onOpenShop, onOpenJewellery, onOpenHome, onOpenAbout, onSignedOut }) => {
   const catalog = useCatalog();
   const [tab, setTab] = useState("today");
   const [filters, setFilters] = useState(NO_FILTERS);
   const [spinSort, setSpinSort] = useState("newest");
   const [editor, setEditor] = useState(null); // { kind, item }
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aboutPart, setAboutPart] = useState(null); // the part of the About page to open for editing
   const [addOpen, setAddOpen] = useState(false);
   const [toast, setToast] = useState(null); // { message, undo, tone }
   const toastTimerRef = useRef(null);
@@ -109,6 +113,11 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
+  const showPage = useCallback((page, part = null) => {
+    setAboutPart(part);
+    setTab(page);
+  }, []);
+
   const handleSignOut = async () => {
     await adminLogout();
     onSignedOut("");
@@ -118,15 +127,17 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
   return (
     <div className="adm">
       <nav className="tabs" aria-label="Admin">
-        <strong><Sparkles />Games of Gloss</strong>
+        <strong><img src="/images/logo/icon-96.png" alt="" />Games of Gloss</strong>
         <button type="button" className="add-button" onClick={() => setAddOpen(true)} aria-label="Add a product">
           <Plus /><span>Add a product</span>
         </button>
         {TABS.map(([id, label, Icon]) => (
-          <button key={id} type="button" className={`tab-${id}`} aria-current={tab === id ? "page" : undefined} onClick={() => goTo(id)}>
+          <button key={id} type="button" className={`tab-${id}`} aria-current={tab === id || (id === "homepage" && tab === "about" && window.innerWidth < 960) ? "page" : undefined} onClick={() => goTo(id)}>
             <Icon /><span>{label}</span>
           </button>
         ))}
+        <button type="button" className="only-wide" aria-current={tab === "about" ? "page" : undefined} onClick={() => showPage("about")}><Heart /><span>About us</span></button>
+        <button type="button" className="only-wide" aria-current={tab === "reviews" ? "page" : undefined} onClick={() => goTo("reviews")}><MessageCircleHeart /><span>Reviews</span></button>
         <button type="button" className="only-wide" onClick={() => setSettingsOpen(true)}><Settings /><span>Settings</span></button>
       </nav>
 
@@ -141,6 +152,8 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             onEdit={(kind, item) => setEditor({ kind, item })}
             onShowProducts={(kind) => goTo("products", { ...NO_FILTERS, kind })}
             onShowSpins={() => goTo("spins")}
+            onShowReviews={() => goTo("reviews")}
+            onShowAbout={() => showPage("about")}
             onAdd={(kind) => setEditor({ kind })}
             onShowEnding={() => {
               goTo("spins");
@@ -169,6 +182,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
           />
         )}
         {tab === "spins" && <AdminSpins initialSort={spinSort} fail={fail} notify={notify} />}
+        {tab === "reviews" && <AdminReviews fail={fail} notify={notify} onEditHomepage={() => goTo("homepage")} />}
         {tab === "homepage" && (
           <AdminHomepage
             nails={catalog.items.nails}
@@ -176,6 +190,19 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             onUpdateSiteSettings={onUpdateSiteSettings}
             notify={notify}
             onViewHome={onOpenHome}
+            onOpenReviews={() => goTo("reviews")}
+            onPage={showPage}
+          />
+        )}
+        {tab === "about" && (
+          <AdminAbout
+            nails={catalog.items.nails}
+            siteSettings={siteSettings}
+            onUpdateSiteSettings={onUpdateSiteSettings}
+            notify={notify}
+            onViewAbout={onOpenAbout}
+            onPage={showPage}
+            startAt={aboutPart}
           />
         )}
       </div>

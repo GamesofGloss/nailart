@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { fetchJewelleryFromDb } from "../services/api.js";
 import { DEFAULT_JEWELLERY_PRODUCTS } from "../../server/data/defaultJewellery.js";
+import { Photo } from "./Photo.jsx";
 
 const CATEGORIES = [
   "All Pieces",
@@ -118,10 +119,10 @@ export const JewelleryPage = ({
   };
 
   return (
-    <div className="bg-[#FFF9F5] min-h-screen py-8 sm:py-12 animate-fade-in">
+    <div className="jewel-list min-h-screen py-8 sm:py-12 animate-fade-in">
       <div className="container-custom">
         {/* Hero Banner for Jewellery */}
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#64263C] via-[#832C4A] to-[#64263C] text-white p-6 sm:p-12 mb-10 shadow-xl border border-pink-300/30">
+        <div className="jewel-hero relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#64263C] via-[#832C4A] to-[#64263C] text-white p-6 sm:p-12 mb-10 shadow-xl border border-pink-300/30">
           <div className="relative z-10 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[#D6B477] text-xs font-bold uppercase tracking-wider mb-3 border border-white/15">
               <Sparkles className="w-3.5 h-3.5 text-[#D6B477]" />
@@ -260,7 +261,7 @@ export const JewelleryPage = ({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="jewel-grid">
             {sortedProducts.map((item) => {
               const itemId = item.id || item.customId;
               const isWishlisted = wishlist.includes(itemId);
@@ -279,7 +280,7 @@ export const JewelleryPage = ({
                   <div>
                     {/* Image Container with Badges */}
                     <div className="relative aspect-square overflow-hidden bg-[#FFF9F5] border-b border-pink-100">
-                      <img
+                      <Photo
                         src={item.image}
                         alt={item.name}
                         className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"

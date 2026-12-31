@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { BRAND_CONFIG } from "../config/brandConfig.js";
+import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, answerLabel } from "./quizMatch.js";
 
 /**
  * Opens a WhatsApp chat with the message typed in, with the shop unless another number is given.
@@ -40,32 +41,27 @@ Please confirm availability and share payment & delivery details. Thank you! �
 /**
  * 2. Quiz Consultation & Recommendation Order Link
  */
-export const createQuizResultsOrderUrl = ({ quizResults, selectedProduct = null }) => {
-  const { archetype, userAnswers, topMatches } = quizResults;
-  const productNames = topMatches.map((m, idx) => `${idx + 1}. ${m.product.name} (₹${m.product.price})`).join("\n");
-  const colorsText = Array.isArray(userAnswers.colors) ? userAnswers.colors.join(", ") : userAnswers.colors;
-
-  const targetNote = selectedProduct
-    ? `\n🌟 *I specifically want to order:* ${selectedProduct.name} (₹${selectedProduct.price})`
-    : "";
+export const createQuizResultsOrderUrl = ({ vibe, answers, sets }) => {
+  const names = (list, ids) => (ids || []).map((id) => answerLabel(list, id)).join(", ");
+  const lines = [
+    ["Look", names(LOOKS, answers.looks)],
+    ["Colours", names(COLORS, answers.colors)],
+    ["Nail art", answerLabel(ART_LEVELS, answers.art)],
+    ["For", answerLabel(OCCASIONS, answers.occasion)],
+    ["Length", answers.length],
+    ["Shape", answers.shape],
+    ["Budget", answers.budget && `up to ₹${answers.budget}`]
+  ].filter(([, value]) => value);
 
   const message = `Hi Games of Gloss! 💅🏻✨
 
-I just completed the *Find My Nail Vibe Quiz* on your website and got my signature stylist profile!
+I took the nail vibe quiz and I'm *${vibe}*
+${lines.map(([label, value]) => `• ${label}: ${value}`).join("\n") || "• I'm open to anything"}
 
-👑 *My Nail Vibe:* ${archetype.title}
-• Aesthetic: ${userAnswers.aesthetic || "Not specified"}
-• Preferred Shape: ${userAnswers.shape || "Almond"}
-• Preferred Length: ${userAnswers.length || "Medium"}
-• Favorite Colors: ${colorsText || "Any"}
-• Occasion: ${userAnswers.occasion || "Everyday"}
-• Budget Tier: ${userAnswers.budget || "Open"}
-• Desired Vibe: ${userAnswers.personality || "Classy"}
+💖 *My matches:*
+${sets.map(({ product }, i) => `${i + 1}. ${product.name} (₹${product.price})`).join("\n") || "None yet"}
 
-💖 *My Top 3 Matches:*
-${productNames}${targetNote}
-
-Could you please assist me with sizing advice and confirm how to place my order? Can't wait! 💌`;
+Can you help me choose and find my size? 💌`;
 
   return createWhatsAppUrl(message);
 };

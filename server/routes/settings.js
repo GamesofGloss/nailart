@@ -13,9 +13,33 @@ const TEXT_LIMITS = {
   quote: 200,
   quoteName: 60,
   reviewsTitle: 80,
-  reviewsIntro: 200
+  reviewsIntro: 200,
+  showStats: 3,
+  stat1: 12,
+  stat1Label: 40,
+  stat2: 12,
+  stat2Label: 40,
+  rating: 4,
+  ratingLabel: 40
 };
 const MAX_REVIEWS = 30;
+const MAX_FAQS = 20;
+
+// The About page and "What's in the box"; the site's wording is in src/data/aboutContent.js
+const ABOUT_LIMITS = {
+  open1: 40, open2: 40, open3: 20, welcome: 500,
+  bornTitle: 80, bornText: 300, belief: 300, made1: 400, made2: 400,
+  promiseTitle: 40, promiseScript: 20, layersTitle: 60,
+  boxTitle: 60, boxIntro: 200, boxNote: 200,
+  noteText: 200, noteEm: 200, noteLove: 30, noteSigned: 60,
+  faqTitle: 60, faqIntro: 200, endTitle: 60, endScript: 20
+};
+for (const i of [1, 2, 3]) {
+  Object.assign(ABOUT_LIMITS, { [`promise${i}Title`]: 60, [`promise${i}Text`]: 300, [`promise${i}Tag`]: 40, [`layer${i}Title`]: 60, [`layer${i}Text`]: 300 });
+}
+for (const i of [1, 2, 3, 4, 5, 6]) Object.assign(ABOUT_LIMITS, { [`box${i}Title`]: 40, [`box${i}Text`]: 100 });
+const ABOUT_PHOTOS = ["openPhoto", "madePhoto", "promise1Photo", "promise2Photo", "promise3Photo"];
+for (const key of ABOUT_PHOTOS) ABOUT_LIMITS[key] = 1000;
 
 const cleanText = (value, limit) => (typeof value === "string" ? value.trim().slice(0, limit) : "");
 
@@ -30,6 +54,24 @@ const cleanReview = (review) => ({
   verified: review?.verified === true
 });
 
+const cleanFaq = (faq) => ({
+  id: cleanText(faq?.id, 40),
+  question: cleanText(faq?.question, 160),
+  answer: cleanText(faq?.answer, 1500)
+});
+
+/** Saved wording with the changes applied; a blank goes back to the built-in wording */
+const withText = (saved, changes, limits) => {
+  const next = { ...saved };
+  for (const [key, limit] of Object.entries(limits)) {
+    if (changes?.[key] === undefined) continue;
+    const value = cleanText(changes[key], limit);
+    if (value) next[key] = value;
+    else delete next[key];
+  }
+  return next;
+};
+
 const toObject = (map) => (map instanceof Map ? Object.fromEntries(map) : map || {});
 
 const serializeSettings = (doc) => {
@@ -38,7 +80,9 @@ const serializeSettings = (doc) => {
       featuredSet: { ...DEFAULT_FEATURED_SET },
       collectionCovers: {},
       homeText: {},
-      reviews: null
+      reviews: null,
+      aboutText: {},
+      faqs: null
     };
   }
   return {
@@ -49,7 +93,9 @@ const serializeSettings = (doc) => {
     },
     collectionCovers: toObject(doc.collectionCovers),
     homeText: toObject(doc.homeText),
-    reviews: doc.reviews || null
+    reviews: doc.reviews || null,
+    aboutText: toObject(doc.aboutText),
+    faqs: doc.faqs || null
   };
 };
 
@@ -74,12 +120,12 @@ router.get("/", async (req, res) => {
 });
 
 /**
- * Admin: Update homepage photos, wording and reviews (only what is sent changes)
+ * Admin: Update homepage and About page photos, wording, reviews and questions (only what is sent changes)
  * PUT /api/settings or PUT /api/admin/settings
  */
 router.put("/", requireAdmin, async (req, res) => {
   try {
-    const { featuredSet, collectionCovers, homeText, reviews } = req.body || {};
+    const { featuredSet, collectionCovers, homeText, reviews, aboutText, faqs } = req.body || {};
 
     const existing = await SiteSettings.findOne({ key: "default" });
     const current = serializeSettings(existing);
@@ -110,13 +156,8 @@ router.put("/", requireAdmin, async (req, res) => {
       }
     }
 
-    // A blank text goes back to the built-in wording
-    const nextText = { ...current.homeText };
-    for (const [key, limit] of Object.entries(TEXT_LIMITS)) {
-      if (homeText?.[key] === undefined) continue;
-      const value = cleanText(homeText[key], limit);
-      if (value) nextText[key] = value;
-      else delete nextText[key];
+    if (ABOUT_PHOTOS.some((key) => aboutText?.[key] && !/^(https?:\/\/|\/)/.test(cleanText(aboutText[key], 1000)))) {
+      return res.status(400).json({ success: false, message: "That photo link isn't a web address" });
     }
 
     let nextReviews = current.reviews;
@@ -132,6 +173,19 @@ router.put("/", requireAdmin, async (req, res) => {
       }
     }
 
+    let nextFaqs = current.faqs;
+    if (faqs === null) {
+      nextFaqs = null;
+    } else if (faqs !== undefined) {
+      if (!Array.isArray(faqs) || faqs.length > MAX_FAQS) {
+        return res.status(400).json({ success: false, message: `You can show up to ${MAX_FAQS} questions` });
+      }
+      nextFaqs = faqs.map(cleanFaq);
+      if (nextFaqs.some((faq) => !faq.id || !faq.question || !faq.answer)) {
+        return res.status(400).json({ success: false, message: "Every question needs an answer" });
+      }
+    }
+
     const updated = await SiteSettings.findOneAndUpdate(
       { key: "default" },
       {
@@ -139,8 +193,10 @@ router.put("/", requireAdmin, async (req, res) => {
           key: "default",
           featuredSet: nextFeaturedSet,
           collectionCovers: nextCovers,
-          homeText: nextText,
-          reviews: nextReviews
+          homeText: withText(current.homeText, homeText, TEXT_LIMITS),
+          reviews: nextReviews,
+          aboutText: withText(current.aboutText, aboutText, ABOUT_LIMITS),
+          faqs: nextFaqs
         }
       },
       { new: true, upsert: true, runValidators: true }

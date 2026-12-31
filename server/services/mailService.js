@@ -106,9 +106,9 @@ function buildSpinResultEmail({ fullName, result, condition, couponCode, couponE
       <td align="center">
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 540px; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #F8D7DA;">
           <tr>
-            <td align="center" style="background-color: #7A1426; padding: 32px 24px;">
-              <h1 style="margin: 0; color: #FFFFFF; font-family: Georgia, serif; font-size: 26px; font-weight: bold; letter-spacing: 2px;">GAMES OF GLOSS 💅🏻</h1>
-              <p style="margin: 6px 0 0 0; color: #F3B6CB; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">A Little Gloss. A Lot of Glam.</p>
+            <td align="center" style="background-color: #FFF8F1; padding: 24px 24px 20px;">
+              <h1 style="margin: 0; color: #7A1426; font-family: Georgia, serif; font-size: 26px; font-weight: bold; letter-spacing: 2px;"><img src="${SHOP_URL}/images/logo/email.png" alt="GAMES OF GLOSS" width="140" height="140" style="display: block; border: 0;"></h1>
+              <p style="margin: 6px 0 0 0; color: #7A1426; font-size: 12px; letter-spacing: 1px; text-transform: uppercase;">A Little Gloss. A Lot of Glam.</p>
             </td>
           </tr>
           <tr>

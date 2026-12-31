@@ -38,7 +38,7 @@ export const UpdateNotice = ({ isAdmin }) => {
     <div
       role="status"
       className="fixed left-1/2 -translate-x-1/2 bg-[#64263C] text-white rounded-2xl shadow-2xl border border-pink-300 flex items-center gap-3 text-sm"
-      style={{ zIndex: 9998, bottom: isAdmin ? 96 : 24, width: "min(92vw, 420px)", padding: "10px 10px 10px 16px" }}
+      style={{ zIndex: 9998, bottom: 96, width: "min(92vw, 420px)", padding: "10px 10px 10px 16px" }}
     >
       <span className="flex-1">
         {isAdmin ? "The admin was updated. Save your work, then refresh." : "Our shop was just updated."}

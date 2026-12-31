@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { Navbar } from "./components/Navbar.jsx";
 import { HomePage } from "./components/HomePage.jsx";
 import { Footer } from "./components/Footer.jsx";
@@ -16,10 +16,14 @@ import { SpinLauncherBadge } from "./components/SpinLauncherBadge.jsx";
 import { JewelleryPage } from "./components/JewelleryPage.jsx";
 import { JewelleryDetailModal } from "./components/JewelleryDetailModal.jsx";
 import { getStoredProducts, subscribeProducts, syncProductsWithDb } from "./data/productStore.js";
+import { sameOr } from "./utils/sameOr.js";
 import { fetchSiteSettings } from "./services/api.js";
 import { fetchPrices, withPrices } from "./utils/bag.js";
 import { UpdateNotice } from "./components/UpdateNotice.jsx";
-import { Sparkles, X, CheckCircle, Heart, ArrowUp } from "lucide-react";
+import { TabBar } from "./components/TabBar.jsx";
+import { sparkle } from "./utils/sparkles.js";
+import { BackToTop } from "./components/BackToTop.jsx";
+import { Sparkles, X, CheckCircle, Heart } from "lucide-react";
 
 export function App() {
   // Navigation: 'home' | 'shop' | 'about' | 'contact' | 'admin'
@@ -114,7 +118,6 @@ export function App() {
   const toastTimerRef = useRef(null);
 
   // Scroll to Top visibility
-  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const cartRef = useRef(cart);
   useEffect(() => {
@@ -134,20 +137,12 @@ export function App() {
     }
   }, [wishlist]);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 400);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   // Sync with MongoDB Atlas on initial website load
   useEffect(() => {
     syncProductsWithDb()
       .then((dbProducts) => {
         if (dbProducts && Array.isArray(dbProducts)) {
-          setProducts(dbProducts);
+          setProducts((shown) => sameOr(shown, dbProducts));
         }
       })
       .catch((err) => {
@@ -157,7 +152,7 @@ export function App() {
     fetchSiteSettings()
       .then((settings) => {
         if (settings) {
-          setSiteSettings(settings);
+          setSiteSettings((shown) => sameOr(shown, settings));
           try {
             localStorage.setItem("gog_site_settings", JSON.stringify(settings));
           } catch {
@@ -182,10 +177,13 @@ export function App() {
   // Subscribe to dynamic product store updates
   useEffect(() => {
     const unsubscribe = subscribeProducts((updatedProducts) => {
-      setProducts(updatedProducts);
+      setProducts((shown) => sameOr(shown, updatedProducts));
     });
     return unsubscribe;
   }, []);
+
+  // A new page opens at its top, instead of gliding there while it is still being drawn
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [activeTab]);
 
   // Hash route listener (#admin)
   useEffect(() => {
@@ -270,6 +268,7 @@ export function App() {
       return [...prev, normalizedItem];
     });
 
+    sparkle();
     showToast(`Added ${normalizedItem.name} to your Shopping Bag! 🛍️`);
   };
 
@@ -302,6 +301,7 @@ export function App() {
         showToast("Removed from your wishlist");
         return prev.filter((id) => id !== productId);
       } else {
+        sparkle();
         showToast("Saved to your wishlist! 💖");
         return [...prev, productId];
       }
@@ -319,11 +319,11 @@ export function App() {
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFF9F5] text-[#242124] selection:bg-[#F3B6CB] selection:text-[#64263C]">
+    <div className={`${isAdmin ? "" : "shop-page "}min-h-screen flex flex-col bg-[#FFF9F5] text-[#242124] selection:bg-[#F3B6CB] selection:text-[#64263C]`}>
       {/* Toast Notification */}
       {toast && (
         <div
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-70 bg-[#64263C] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs font-semibold animate-fade-in border border-pink-300"
+          className="above-tabs fixed bottom-6 left-1/2 -translate-x-1/2 z-70 bg-[#64263C] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs font-semibold animate-fade-in border border-pink-300"
           style={{ zIndex: 9999 }}
         >
           <Sparkles className="w-4 h-4 text-[#D6B477]" />
@@ -388,6 +388,7 @@ export function App() {
 
         {activeTab === "about" && (
           <AboutSection
+            siteSettings={siteSettings}
             setActiveTab={handleTabChange}
             onOpenQuiz={() => setQuizModalOpen(true)}
             onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
@@ -410,6 +411,7 @@ export function App() {
               handleTabChange("home");
               window.scrollTo({ top: 0, behavior: "instant" });
             }}
+            onOpenAbout={() => handleTabChange("about")}
             onOpenJewellery={() => {
               handleTabChange("jewellery");
               window.scrollTo({ top: 0, behavior: "instant" });
@@ -429,15 +431,7 @@ export function App() {
       )}
 
       {/* Scroll to Top Floating Button */}
-      {showScrollTop && !isAdmin && (
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-6 right-6 z-40 p-3 rounded-full bg-white/90 text-[#64263C] border border-pink-200 shadow-xl hover:bg-[#64263C] hover:text-white transition-all duration-300"
-          aria-label="Scroll to top"
-        >
-          <ArrowUp className="w-5 h-5" />
-        </button>
-      )}
+      {!isAdmin && <BackToTop />}
 
       {/* =========================================================================
           MODALS & DRAWERS
@@ -457,16 +451,20 @@ export function App() {
             </button>
 
             <NailVibeQuiz
-              onSelectProduct={(prod) => {
+              products={products}
+              siteSettings={siteSettings}
+              onAddToCart={handleAddToCart}
+              onSelectProduct={setQuickViewProduct}
+              onSelectJewellery={setQuickViewJewellery}
+              onOpenCustomOrder={() => {
                 setQuizModalOpen(false);
-                setQuickViewProduct(prod);
+                setCustomOrderModalOpen(true);
               }}
               onExploreShop={() => {
                 setQuizModalOpen(false);
                 setActiveTab("shop");
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              onClose={() => setQuizModalOpen(false)}
             />
           </div>
         </div>
@@ -547,6 +545,19 @@ export function App() {
 
       {/* 8. Floating Spin to Win Trigger Badge (Bottom-Left) */}
       {!isAdmin && <SpinLauncherBadge onClick={() => setSpinModalOpen(true)} />}
+      {!isAdmin && (
+        <TabBar
+          activeTab={activeTab}
+          bagCount={totalCartCount}
+          onGo={(tab) => {
+            if (tab === "shop") setShopCategoryFilter("All");
+            handleTabChange(tab);
+            window.scrollTo({ top: 0, behavior: "instant" });
+          }}
+          onSpin={() => setSpinModalOpen(true)}
+          onOpenBag={() => setCartDrawerOpen(true)}
+        />
+      )}
     </div>
   );
 }

@@ -45,6 +45,16 @@ const SiteSettingsSchema = new mongoose.Schema(
     reviews: {
       type: mongoose.Schema.Types.Mixed,
       default: null
+    },
+    // The About page works the same way: changed wording and photo links, and its questions
+    aboutText: {
+      type: Map,
+      of: String,
+      default: () => ({})
+    },
+    faqs: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null
     }
   },
   {

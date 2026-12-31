@@ -11,6 +11,8 @@ import {
   Gem,
   Award
 } from "lucide-react";
+import { ProductReviews } from "./ProductReviews.jsx";
+import { Photo } from "./Photo.jsx";
 
 export const JewelleryDetailModal = ({
   product,
@@ -71,7 +73,8 @@ export const JewelleryDetailModal = ({
           <div className="p-6 sm:p-8 bg-white flex flex-col items-center justify-between border-b md:border-b-0 md:border-r border-pink-100">
             {/* Primary Large Image */}
             <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#FFF9F5] border border-pink-100 shadow-inner group">
-              <img
+              <Photo
+                isLarge
                 src={images[activeImageIndex] || product.image}
                 alt={product.name}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -112,7 +115,7 @@ export const JewelleryDetailModal = ({
                         : "border-pink-200 opacity-70 hover:opacity-100"
                     }`}
                   >
-                    <img src={img} alt={`View ${idx + 1}`} className="w-full h-full object-cover" />
+                    <Photo src={img} alt={`View ${idx + 1}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -267,6 +270,7 @@ export const JewelleryDetailModal = ({
             </div>
           </div>
         </div>
+        <div className="px-6 pb-8 sm:px-8"><ProductReviews product={product} /></div>
       </div>
     </div>
   );

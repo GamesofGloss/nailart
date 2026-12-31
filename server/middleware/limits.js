@@ -28,3 +28,9 @@ export const spinLimiter = limiter({
   limit: 30,
   message: { success: false, message: "Lots of spins are coming from your network. Please try again in an hour." }
 });
+
+export const reviewLimiter = limiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  message: { success: false, message: "Lots of reviews are coming from your network. Please try again in an hour." }
+});
