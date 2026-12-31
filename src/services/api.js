@@ -3,6 +3,8 @@
 // Connects frontend to the Node.js backend for products and authentication
 // ============================================================================
 
+import { withSlugs } from "../../server/utils/slugs.js";
+
 const TOKEN_KEY = "gog_admin_jwt";
 const ADMIN_KEY = "gog_admin_user";
 
@@ -153,7 +155,7 @@ export const fetchProductsFromDb = async () => {
     const res = await fetch(`${API_BASE}/api/products`);
     if (!res.ok) throw new Error("Failed to fetch products from backend");
     const data = await res.json();
-    return data.products || [];
+    return withSlugs(data.products || []);
   } catch (err) {
     console.error("Error fetching products from MongoDB:", err);
     throw err;
@@ -488,7 +490,7 @@ export const fetchJewelleryFromDb = async ({ category = "All", search = "", avai
   }
 
   const data = await res.json();
-  return data.products || [];
+  return withSlugs(data.products || []);
 };
 
 /**

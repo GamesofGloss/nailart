@@ -3,8 +3,15 @@ import { Sparkles, MessageCircle, Mail } from "lucide-react";
 import { InstagramIcon } from "./InstagramIcon.jsx";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 import { createSupportUrl } from "../utils/whatsapp.js";
+import { PageLink } from "./PageLink.jsx";
+import { PAGES } from "../utils/pages.js";
 
 export const Footer = ({ setActiveTab, onOpenQuiz, onOpenSizing, onOpenCustomOrder }) => {
+  const goTo = (tab) => () => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <footer className="glam-footer text-[#FFF9F5] pt-16 pb-12 border-t border-pink-900/40">
       <div className="container-custom">
@@ -60,37 +67,19 @@ export const Footer = ({ setActiveTab, onOpenQuiz, onOpenSizing, onOpenCustomOrd
             </h4>
             <ul className="space-y-2.5 text-xs text-gray-300">
               <li>
-                <button
-                  onClick={() => {
-                    setActiveTab("home");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="hover:text-[#F3B6CB] transition-colors"
-                >
+                <PageLink to={PAGES.home.path} onGo={goTo("home")} className="hover:text-[#F3B6CB] transition-colors">
                   Home
-                </button>
+                </PageLink>
               </li>
               <li>
-                <button
-                  onClick={() => {
-                    setActiveTab("shop");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="hover:text-[#F3B6CB] transition-colors"
-                >
+                <PageLink to={PAGES.shop.path} onGo={goTo("shop")} className="hover:text-[#F3B6CB] transition-colors">
                   Shop Nails
-                </button>
+                </PageLink>
               </li>
               <li>
-                <button
-                  onClick={() => {
-                    setActiveTab("jewellery");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="hover:text-[#F3B6CB] transition-colors"
-                >
+                <PageLink to={PAGES.jewellery.path} onGo={goTo("jewellery")} className="hover:text-[#F3B6CB] transition-colors">
                   Shop Jewellery ✨
-                </button>
+                </PageLink>
               </li>
               <li>
                 <button
@@ -127,26 +116,14 @@ export const Footer = ({ setActiveTab, onOpenQuiz, onOpenSizing, onOpenCustomOrd
             </h4>
             <ul className="space-y-2.5 text-xs text-gray-300">
               <li>
-                <button
-                  onClick={() => {
-                    setActiveTab("about");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="hover:text-[#F3B6CB] transition-colors"
-                >
+                <PageLink to={PAGES.about.path} onGo={goTo("about")} className="hover:text-[#F3B6CB] transition-colors">
                   About Games of Gloss
-                </button>
+                </PageLink>
               </li>
               <li>
-                <button
-                  onClick={() => {
-                    setActiveTab("contact");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="hover:text-[#F3B6CB] transition-colors"
-                >
+                <PageLink to={PAGES.contact.path} onGo={goTo("contact")} className="hover:text-[#F3B6CB] transition-colors">
                   Contact & WhatsApp Support
-                </button>
+                </PageLink>
               </li>
               <li>
                 <a

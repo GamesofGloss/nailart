@@ -2,6 +2,7 @@ import express from "express";
 import Product from "../models/Product.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { createOnce } from "../utils/createOnce.js";
+import { keepOldSlug } from "../utils/slugs.js";
 
 const router = express.Router();
 
@@ -165,7 +166,7 @@ router.put("/:id", requireAdmin, async (req, res) => {
       query = { $or: [{ customId: id }, { _id: id }] };
     }
 
-    const updated = await Product.findOneAndUpdate(query, req.body, {
+    const updated = await Product.findOneAndUpdate(query, await keepOldSlug(Product, query, req.body), {
       new: true,
       runValidators: true
     });

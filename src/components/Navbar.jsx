@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Sparkles, ShoppingBag, Menu, X, Ruler } from "lucide-react";
 import { AnnouncementBar } from "./AnnouncementBar.jsx";
+import { PageLink } from "./PageLink.jsx";
+import { PAGES } from "../utils/pages.js";
+
+/** A link for the pages, a button for the sizing guide, which is a window */
+const NavItem = ({ id, onGo, ...props }) =>
+  PAGES[id] ? <PageLink to={PAGES[id].path} onGo={onGo} {...props} /> : <button type="button" onClick={onGo} {...props} />;
 
 export const Navbar = ({
   activeTab,
@@ -57,10 +63,7 @@ export const Navbar = ({
           </button>
 
           {/* Brand Logo Text Treatment */}
-          <div
-            onClick={() => handleNavClick("home")}
-            className="cursor-pointer flex items-center gap-1.5 select-none group shrink-0"
-          >
+          <PageLink to="/" onGo={() => handleNavClick("home")} className="flex items-center gap-1.5 select-none group shrink-0">
             <img className="brand-logo-hand" src="/images/logo/round.webp" alt="" />
             <div className="flex flex-col whitespace-nowrap">
               <span className="brand-logo-text font-serif text-2xl sm:text-3xl font-extrabold tracking-wider text-[#64263C] group-hover:text-[#4E1C2E] transition-colors whitespace-nowrap">
@@ -70,14 +73,15 @@ export const Navbar = ({
                 Luxury Press-On Atelier
               </span>
             </div>
-          </div>
+          </PageLink>
 
           {/* Desktop Navigation Links */}
           <div className="hidden lg:flex items-center gap-6 xl:gap-8 shrink-0">
             {navItems.map((item) => (
-              <button
+              <NavItem
                 key={item.id}
-                onClick={() => handleNavClick(item.id)}
+                id={item.id}
+                onGo={() => handleNavClick(item.id)}
                 className={`text-sm font-semibold tracking-wide transition-all duration-200 relative py-1 whitespace-nowrap shrink-0 ${activeTab === item.id
                   ? "text-[#64263C]"
                   : "text-[#5A5255] hover:text-[#64263C]"
@@ -87,7 +91,7 @@ export const Navbar = ({
                 {activeTab === item.id && (
                   <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-[#64263C] rounded-full" />
                 )}
-              </button>
+              </NavItem>
             ))}
           </div>
 
@@ -122,9 +126,10 @@ export const Navbar = ({
         {mobileMenuOpen && (
           <div className="lg:hidden bg-[#FFF9F5] border-t border-pink-200 px-6 py-6 space-y-4 shadow-xl animate-fade-in">
             {navItems.map((item) => (
-              <button
+              <NavItem
                 key={item.id}
-                onClick={() => handleNavClick(item.id)}
+                id={item.id}
+                onGo={() => handleNavClick(item.id)}
                 className={`block w-full text-left py-2.5 px-3 rounded-xl text-base font-semibold ${item.isSpecial
                   ? "bg-pink-100 text-[#64263C] font-bold"
                   : activeTab === item.id
@@ -133,7 +138,7 @@ export const Navbar = ({
                   }`}
               >
                 {item.label}
-              </button>
+              </NavItem>
             ))}
 
             <div className="pt-4 border-t border-pink-200 flex flex-col gap-3">

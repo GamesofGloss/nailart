@@ -12,6 +12,11 @@ const ProductSchema = new mongoose.Schema(
       required: [true, "Product name is required"],
       trim: true
     },
+    // Addresses it had under earlier names, so old links still find it
+    oldSlugs: {
+      type: [String],
+      default: []
+    },
     price: {
       type: Number,
       required: [true, "Selling price is required"],

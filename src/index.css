@@ -1208,7 +1208,7 @@ ul, ol {
   .site-header .brand-logo-text + span { font-size: 8px; letter-spacing: 0.2em; }
   .site-header .brand-logo-hand { height: 48px; }
   .site-header .container-custom > .lg\:flex { gap: 14px; }
-  .site-header .container-custom > .lg\:flex button { font-size: 0.8rem; letter-spacing: 0; }
+  .site-header .container-custom > .lg\:flex :is(a, button) { font-size: 0.8rem; letter-spacing: 0; }
 }
 
 /* 20. SMOOTH SCROLLING */

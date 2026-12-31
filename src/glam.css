@@ -112,7 +112,7 @@
 .product-info { display: flex; flex-direction: column; flex: 1; padding: 13px 12px 8px; }
 .product-kind { font-size: 0.78rem; font-weight: 600; color: var(--gold-ink); }
 .product-info h3 { margin-top: 2px; font: 700 1.1rem/1.2 var(--font-serif); color: var(--wine); }
-.product-info h3 button { font: inherit; text-align: left; }
+.product-info h3 a { display: inline-block; }
 .product-text { display: none; }
 .product-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; margin-top: auto; padding-top: 8px; font-size: 0.85rem; }
 .product-price b { font-size: 1.25rem; font-weight: 800; color: var(--wine); }
@@ -284,7 +284,7 @@
 .mini-wheel { display: block; width: 54px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #f3d9a4; background: radial-gradient(circle, #f3d9a4 0 13%, transparent 14%), conic-gradient(#8d3a57 0 16.6%, #f9d3de 0 33.3%, #64263c 0 50%, #f3b6cb 0 66.6%, #8d3a57 0 83.3%, #fff3f6 0); box-shadow: 0 8px 18px -6px rgb(53 15 30 / 0.7); animation: wheel-nudge 7s 3s ease-in-out infinite; }
 @keyframes wheel-nudge { 0%, 78% { rotate: 0deg; } 100% { rotate: 360deg; } }
 .tab-bar { position: fixed; inset: auto 0 0; z-index: 45; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 6px env(safe-area-inset-bottom); background: #fff; box-shadow: 0 -10px 30px -14px rgb(100 38 60 / 0.4); }
-.tab-bar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 64px; padding-bottom: 9px; font-size: 0.78rem; font-weight: 600; color: #6d5760; }
+.tab-bar :is(a, button) { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 64px; padding-bottom: 9px; font-size: 0.78rem; font-weight: 600; color: #6d5760; }
 .tab-bar svg { width: 23px; height: 23px; }
 .tab-bar [aria-current] { color: var(--wine); font-weight: 800; }
 .tab-bar [aria-current] svg { fill: var(--rose); }

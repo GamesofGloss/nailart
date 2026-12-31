@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { MessageCircle, Heart, ShoppingBag, Check } from "lucide-react";
 import { createProductOrderUrl } from "../utils/whatsapp.js";
 import { Photo } from "./Photo.jsx";
+import { PageLink } from "./PageLink.jsx";
+import { itemPath } from "../utils/pages.js";
 
 export const ProductCard = ({
   product,
@@ -64,7 +66,7 @@ export const ProductCard = ({
 
       <div className="product-info">
         <small className="product-kind">{product.collection}</small>
-        <h3><button type="button" onClick={openDetails}>{product.name}</button></h3>
+        <h3><PageLink to={itemPath("shop", product)} onGo={openDetails}>{product.name}</PageLink></h3>
         <p className="product-text">{product.shortDescription || product.longDescription}</p>
         <p className="product-price">
           <b>₹{product.price}</b>

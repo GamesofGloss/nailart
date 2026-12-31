@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Navbar } from "./components/Navbar.jsx";
 import { HomePage } from "./components/HomePage.jsx";
 import { Footer } from "./components/Footer.jsx";
@@ -17,7 +17,10 @@ import { JewelleryPage } from "./components/JewelleryPage.jsx";
 import { JewelleryDetailModal } from "./components/JewelleryDetailModal.jsx";
 import { getStoredProducts, subscribeProducts, syncProductsWithDb } from "./data/productStore.js";
 import { sameOr } from "./utils/sameOr.js";
-import { fetchSiteSettings } from "./services/api.js";
+import { fetchJewelleryFromDb, fetchSiteSettings } from "./services/api.js";
+import { PAGES, itemPath, itemTitle } from "./utils/pages.js";
+import { usePlace } from "./utils/usePlace.js";
+import { findBySlug, withSlugs } from "../server/utils/slugs.js";
 import { fetchPrices, withPrices } from "./utils/bag.js";
 import { UpdateNotice } from "./components/UpdateNotice.jsx";
 import { TabBar } from "./components/TabBar.jsx";
@@ -25,23 +28,20 @@ import { sparkle } from "./utils/sparkles.js";
 import { BackToTop } from "./components/BackToTop.jsx";
 import { Sparkles, X, CheckCircle, Heart } from "lucide-react";
 
-export function App() {
-  // Navigation: 'home' | 'shop' | 'about' | 'contact' | 'admin'
-  const [activeTab, setActiveTab] = useState(() => {
-    return window.location.hash === "#admin" ? "admin" : "home";
-  });
+// The product a link leads to, sent along with the page by api/page.js
+const linkedItem = JSON.parse(document.getElementById("opened-item")?.textContent || "null");
 
-  const handleTabChange = (tab) => {
-    if (tab === "admin") {
-      window.location.hash = "#admin";
-    } else if (window.location.hash === "#admin") {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
-    setActiveTab(tab);
-  };
+export function App() {
+  // Navigation: activeTab is 'home' | 'shop' | 'jewellery' | 'about' | 'contact' | 'admin'.
+  // page and slug say which product is open, over activeTab.
+  const { tab: activeTab, page, slug, go, closeItem } = usePlace();
+  const handleTabChange = (tab) => go(PAGES[tab].path);
 
   // Dynamic Product Catalog State
-  const [products, setProducts] = useState(() => getStoredProducts());
+  const [storedProducts, setProducts] = useState(() => getStoredProducts());
+  const products = useMemo(() => withSlugs(storedProducts), [storedProducts]);
+  const [jewellery, setJewellery] = useState([]); // only loaded for someone who came by a link
+  const [isLoaded, setIsLoaded] = useState({ shop: false, jewellery: false });
 
   // Homepage Site Settings (Featured Set + Collection Covers)
   const [siteSettings, setSiteSettings] = useState(() => {
@@ -57,8 +57,7 @@ export function App() {
   const [quizModalOpen, setQuizModalOpen] = useState(false);
   const [sizingModalOpen, setSizingModalOpen] = useState(false);
   const [customOrderModalOpen, setCustomOrderModalOpen] = useState(false);
-  const [quickViewProduct, setQuickViewProduct] = useState(null);
-  const [quickViewJewellery, setQuickViewJewellery] = useState(null);
+  const [picked, setPicked] = useState(null); // { page, slug, item, isAdmin }: the last product tapped
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
   // Spin Wheel Gate: Automatically shown to first-time visitors; returning spun visitors are not blocked
@@ -147,7 +146,8 @@ export function App() {
       })
       .catch((err) => {
         console.warn("MongoDB initial sync notice:", err.message);
-      });
+      })
+      .finally(() => setIsLoaded((prev) => ({ ...prev, shop: true })));
 
     fetchSiteSettings()
       .then((settings) => {
@@ -182,20 +182,13 @@ export function App() {
     return unsubscribe;
   }, []);
 
-  // A new page opens at its top, instead of gliding there while it is still being drawn
-  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [activeTab]);
-
-  // Hash route listener (#admin)
+  // Whatever was open belongs to the page it was opened on
   useEffect(() => {
-    const handleHash = () => {
-      if (window.location.hash === "#admin") {
-        setActiveTab("admin");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    };
-    window.addEventListener("hashchange", handleHash);
-    return () => window.removeEventListener("hashchange", handleHash);
-  }, []);
+    setCartDrawerOpen(false);
+    setQuizModalOpen(false);
+    setSizingModalOpen(false);
+    setCustomOrderModalOpen(false);
+  }, [activeTab]);
 
   const showToast = (message) => {
     if (toastTimerRef.current) {
@@ -213,6 +206,48 @@ export function App() {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  // The open product. Admins look at products without leaving the admin, so theirs has no address.
+  const isAdmin = activeTab === "admin"; // the admin fills the page without the shop around it
+  const isPicked = picked?.isAdmin === isAdmin && (isAdmin || (picked.page === page && picked.slug === slug));
+  const findItem = () => {
+    if (isPicked) return picked.item;
+    if (!slug) return null;
+    const list = page === "shop" ? products.filter((item) => item.isAvailable !== false) : jewellery;
+    return findBySlug(list, slug) || (!isLoaded[page] && linkedItem?.slug === slug ? linkedItem : null);
+  };
+  const openItem = findItem();
+  const openPage = isAdmin ? picked?.page : page;
+
+  const showItem = (itemPage) => (item) => {
+    const path = itemPath(itemPage, item);
+    setPicked({ page: itemPage, slug: path.split("/").pop(), item, isAdmin });
+    if (!isAdmin) go(path, { under: activeTab });
+  };
+  const showProduct = showItem("shop");
+  const showJewellery = showItem("jewellery");
+  const handleCloseItem = () => (isAdmin ? setPicked(null) : closeItem());
+
+  const needsJewellery = page === "jewellery" && Boolean(slug) && !isPicked && !isLoaded.jewellery;
+  useEffect(() => {
+    if (!needsJewellery) return;
+    fetchJewelleryFromDb()
+      .then(setJewellery)
+      .catch((err) => console.warn("Could not load the jewellery:", err.message))
+      .finally(() => setIsLoaded((prev) => ({ ...prev, jewellery: true })));
+  }, [needsJewellery]);
+
+  const isMissing = Boolean(slug) && !openItem && isLoaded[page];
+  useEffect(() => {
+    if (!isMissing) return;
+    showToast("We couldn't find that one, but here's everything else");
+    closeItem();
+  }, [isMissing, closeItem]);
+
+  useEffect(() => {
+    if (isAdmin) document.title = "Admin | Games of Gloss";
+    else document.title = openItem ? itemTitle(page, openItem) : PAGES[activeTab].title;
+  }, [isAdmin, openItem, page, activeTab]);
 
   // The bag remembers prices from when things were added, so check them on arrival and each time it opens
   useEffect(() => {
@@ -311,11 +346,10 @@ export function App() {
   // Collection Select -> Opens Shop pre-filtered
   const handleSelectCollection = (collectionTag) => {
     setShopCategoryFilter(collectionTag);
-    setActiveTab("shop");
+    handleTabChange("shop");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const isAdmin = activeTab === "admin"; // the admin fills the page without the shop around it
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   return (
@@ -359,7 +393,7 @@ export function App() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             onSelectCollection={handleSelectCollection}
-            onQuickView={setQuickViewProduct}
+            onQuickView={showProduct}
             onAddToCart={handleAddToCart}
             onToggleWishlist={handleToggleWishlist}
           />
@@ -369,7 +403,7 @@ export function App() {
           <ShopPage
             products={products}
             initialCollectionFilter={shopCategoryFilter}
-            onQuickView={(prod) => setQuickViewProduct(prod)}
+            onQuickView={showProduct}
             onAddToCart={handleAddToCart}
             wishlist={wishlist}
             onToggleWishlist={handleToggleWishlist}
@@ -379,7 +413,7 @@ export function App() {
 
         {activeTab === "jewellery" && (
           <JewelleryPage
-            onQuickView={(item) => setQuickViewJewellery(item)}
+            onQuickView={showJewellery}
             onAddToCart={handleAddToCart}
             wishlist={wishlist}
             onToggleWishlist={handleToggleWishlist}
@@ -401,8 +435,8 @@ export function App() {
           <AdminPortal
             siteSettings={siteSettings}
             onUpdateSiteSettings={handleUpdateSiteSettings}
-            onViewProduct={setQuickViewProduct}
-            onViewJewelleryItem={setQuickViewJewellery}
+            onViewProduct={showProduct}
+            onViewJewelleryItem={showJewellery}
             onOpenShop={() => {
               handleTabChange("shop");
               window.scrollTo({ top: 0, behavior: "instant" });
@@ -454,15 +488,15 @@ export function App() {
               products={products}
               siteSettings={siteSettings}
               onAddToCart={handleAddToCart}
-              onSelectProduct={setQuickViewProduct}
-              onSelectJewellery={setQuickViewJewellery}
+              onSelectProduct={showProduct}
+              onSelectJewellery={showJewellery}
               onOpenCustomOrder={() => {
                 setQuizModalOpen(false);
                 setCustomOrderModalOpen(true);
               }}
               onExploreShop={() => {
                 setQuizModalOpen(false);
-                setActiveTab("shop");
+                handleTabChange("shop");
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
             />
@@ -471,21 +505,22 @@ export function App() {
       )}
 
       {/* 2. Product Detail / Quick View Modal */}
-      {quickViewProduct && (
+      {openItem && openPage === "shop" && (
         <ProductDetailModal
-          product={quickViewProduct}
-          onClose={() => setQuickViewProduct(null)}
+          key={slug}
+          product={openItem}
+          onClose={handleCloseItem}
           onAddToCart={handleAddToCart}
           onOpenCart={() => {
-            setQuickViewProduct(null);
+            handleCloseItem();
             setCartDrawerOpen(true);
           }}
           onOpenSizing={() => {
-            setQuickViewProduct(null);
+            handleCloseItem();
             setSizingModalOpen(true);
           }}
           onOpenCustomOrder={() => {
-            setQuickViewProduct(null);
+            handleCloseItem();
             setCustomOrderModalOpen(true);
           }}
         />
@@ -511,16 +546,17 @@ export function App() {
         onClearCart={handleClearCart}
         onExploreShop={() => {
           setCartDrawerOpen(false);
-          setActiveTab("shop");
+          handleTabChange("shop");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
 
       {/* 6. Jewellery Quick View / Detail Modal */}
-      {quickViewJewellery && (
+      {openItem && openPage === "jewellery" && (
         <JewelleryDetailModal
-          product={quickViewJewellery}
-          onClose={() => setQuickViewJewellery(null)}
+          key={slug}
+          product={openItem}
+          onClose={handleCloseItem}
           onAddToCart={handleAddToCart}
           wishlist={wishlist}
           onToggleWishlist={handleToggleWishlist}
@@ -529,7 +565,7 @@ export function App() {
 
       {/* 7. Spin the Wheel Promotional Entry Popup */}
       <SpinWheelModal
-        isOpen={spinModalOpen && !isAdmin}
+        isOpen={spinModalOpen && !isAdmin && !slug} // someone who came for one product sees that first
         onClose={() => setSpinModalOpen(false)}
         onExploreShop={() => {
           setSpinModalOpen(false);

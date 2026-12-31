@@ -1,5 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "functions": {
+    "api/page.js": { "includeFiles": "dist/index.html", "maxDuration": 10 },
+    "api/sitemap.js": { "maxDuration": 15 }
+  },
+  "redirects": [
+    { "source": "/shop", "destination": "/nails", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/:path((?!api/|assets/|images/)[^.]+)", "destination": "/api/page?path=/:path" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

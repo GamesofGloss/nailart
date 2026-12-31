@@ -1,5 +1,7 @@
 import React from "react";
 import { Gem, Home, ShoppingBag } from "lucide-react";
+import { PageLink } from "./PageLink.jsx";
+import { PAGES } from "../utils/pages.js";
 
 const NailIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -11,10 +13,10 @@ const NailIcon = () => (
 /** The shop's main places, in thumb reach on phones and iPads. Laptops use the menu at the top. */
 export const TabBar = ({ activeTab, bagCount, onGo, onSpin, onOpenBag }) => {
   const tab = (id, label, Icon) => (
-    <button type="button" aria-current={activeTab === id ? "page" : undefined} onClick={() => onGo(id)}>
+    <PageLink to={PAGES[id].path} aria-current={activeTab === id ? "page" : undefined} onGo={() => onGo(id)}>
       <Icon />
       {label}
-    </button>
+    </PageLink>
   );
 
   return (

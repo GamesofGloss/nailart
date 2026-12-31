@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { PRODUCTS } from "../data/products.js";
 import { ProductCard } from "./ProductCard.jsx";
+import { PageLink } from "./PageLink.jsx";
+import { PAGES } from "../utils/pages.js";
 
 export const BestsellersSection = ({
   products = PRODUCTS,
@@ -106,9 +108,9 @@ export const BestsellersSection = ({
           ))}
         </div>
 
-        <button type="button" className="glam-btn is-light is-center" onClick={onExploreShop}>
+        <PageLink to={PAGES.shop.path} className="glam-btn is-light is-center" onGo={onExploreShop}>
           See all nail sets ({activeProducts.length})<ArrowRight />
-        </button>
+        </PageLink>
       </div>
     </section>
   );

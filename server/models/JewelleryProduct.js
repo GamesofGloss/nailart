@@ -20,6 +20,11 @@ const JewelleryProductSchema = new mongoose.Schema(
       required: [true, "Jewellery piece name is required"],
       trim: true
     },
+    // Addresses it had under earlier names, so old links still find it
+    oldSlugs: {
+      type: [String],
+      default: []
+    },
     category: {
       type: String,
       required: [true, "Category is required"],

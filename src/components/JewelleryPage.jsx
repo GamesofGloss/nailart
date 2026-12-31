@@ -14,6 +14,8 @@ import {
 import { fetchJewelleryFromDb } from "../services/api.js";
 import { DEFAULT_JEWELLERY_PRODUCTS } from "../../server/data/defaultJewellery.js";
 import { Photo } from "./Photo.jsx";
+import { PageLink } from "./PageLink.jsx";
+import { itemPath } from "../utils/pages.js";
 
 const CATEGORIES = [
   "All Pieces",
@@ -333,7 +335,7 @@ export const JewelleryPage = ({
 
                       {/* Title */}
                       <h3 className="font-serif font-bold text-base text-[#64263C] line-clamp-1 group-hover:text-[#4E1C2E] transition-colors">
-                        {item.name}
+                        <PageLink to={itemPath("jewellery", item)} onGo={() => onQuickView?.(item)}>{item.name}</PageLink>
                       </h3>
 
                       {/* Short Description */}

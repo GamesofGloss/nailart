@@ -138,7 +138,7 @@ export const AdminProducts = ({ catalog, filters, onFilters, fail, notify, onAdd
   const duplicate = async (item) => {
     setMenuFor(null);
     try {
-      await catalog.create(kind, { ...withoutIds(item), name: `${item.name} (Copy)`, isAvailable: false });
+      await catalog.create(kind, { ...withoutIds(item), name: `${item.name} (Copy)`, isAvailable: false, oldSlugs: [] });
       notify("Copy made. It's hidden until you're ready");
     } catch (err) {
       notify(fail(err), undefined, "error");

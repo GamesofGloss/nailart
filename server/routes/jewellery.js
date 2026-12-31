@@ -3,6 +3,7 @@ import JewelleryProduct, { JEWELLERY_CATEGORIES } from "../models/JewelleryProdu
 import { DEFAULT_JEWELLERY_PRODUCTS } from "../data/defaultJewellery.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { createOnce } from "../utils/createOnce.js";
+import { keepOldSlug } from "../utils/slugs.js";
 
 const router = express.Router();
 
@@ -154,7 +155,7 @@ router.put("/:id", requireAdmin, async (req, res) => {
       query = { $or: [{ customId: id }, { _id: id }] };
     }
 
-    const updated = await JewelleryProduct.findOneAndUpdate(query, req.body, {
+    const updated = await JewelleryProduct.findOneAndUpdate(query, await keepOldSlug(JewelleryProduct, query, req.body), {
       new: true,
       runValidators: true
     });
