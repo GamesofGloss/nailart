@@ -236,9 +236,9 @@
 .is-nails { grid-template-columns: 1fr 1fr; }
 .is-nails button { flex-direction: column; justify-content: flex-end; gap: 10px; text-align: center; }
 .is-nails button:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.tip { display: flex; align-items: flex-end; height: 84px; color: #dd87a4; }
-.is-nails:not(.is-four) .tip { height: 66px; }
-[aria-pressed="true"] .tip { color: var(--wine); }
+.nail-tip { display: flex; align-items: flex-end; height: 84px; color: #dd87a4; }
+.is-nails:not(.is-four) .nail-tip { height: 66px; }
+[aria-pressed="true"] .nail-tip { color: var(--wine); }
 .tip-icon { flex: none; width: auto; aspect-ratio: 2 / 3; }
 .vibe-next { position: sticky; bottom: 0; margin: auto -16px 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(rgb(255 255 255 / 0), #fff 26%); }
 .vibe-next .glam-btn { width: 100%; }

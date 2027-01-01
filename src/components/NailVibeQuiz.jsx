@@ -69,7 +69,7 @@ const Question = ({ question, value, onPick }) => {
         <button key={option.id} type="button" aria-pressed={picked.includes(option.id)} onClick={() => onPick(option.id)}>
           {option.image && <Photo src={option.image} alt="" />}
           {option.swatch && <i className="swatch" style={{ background: `linear-gradient(135deg, ${option.swatch[0]} 50%, ${option.swatch[1]} 50%)` }} />}
-          {option.shape && <span className="tip"><NailShapeIcon shape={option.shape} className="tip-icon" style={{ height: option.size }} /></span>}
+          {option.shape && <span className="nail-tip"><NailShapeIcon shape={option.shape} className="tip-icon" style={{ height: option.size }} /></span>}
           <span className="words"><b>{option.label}</b>{option.hint && <small>{option.hint}</small>}</span>
           <span className="tick"><Check /></span>
         </button>
