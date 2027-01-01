@@ -1,11 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X, AlertCircle, Check, Copy } from "lucide-react";
 import { submitSpinLead } from "../services/api.js";
-import { SEGMENTS, SpinWheel } from "./SpinWheel.jsx";
+import { SpinWheel } from "./SpinWheel.jsx";
+import { LOSS, STARTING_PRIZES, sliceNames } from "../../server/utils/wheel.js";
 import "./SpinWheelModal.css";
 
 const REQUEST_TIMEOUT_MS = 90000; // a sleeping server can take a minute to wake
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const STARTING_SLICES = sliceNames(STARTING_PRIZES);
+
+/** The wheel can change between winning and looking, so a prize that isn't on it any more takes the last slice */
+const withPrize = (slices, name) => (slices.includes(name) ? slices : [...slices.slice(0, -1), name]);
+
+/** Some wheels have a prize, or "Better luck", on more than one slice */
+const pickSlice = (slices, name) => {
+  const matches = slices.flatMap((slice, index) => (slice === name ? [index] : []));
+  return matches[Math.floor(Math.random() * matches.length)];
+};
 
 const withTimeout = (promise) => {
   let timer;
@@ -122,14 +134,15 @@ const Field = ({ id, label, error, ...inputProps }) => (
   </div>
 );
 
-export const SpinWheelModal = ({ isOpen, onClose, onExploreShop, onExploreJewellery }) => {
+export const SpinWheelModal = ({ isOpen, slices: liveSlices, onClose, onExploreShop, onExploreJewellery }) => {
   // Step: 'form' | 'spinning' | 'result' | 'spun'
   const [step, setStep] = useState(() => (readSpunFlag() ? "spun" : "form"));
   const [form, setForm] = useState({ fullName: "", phoneNumber: "", email: "" });
   const [consent, setConsent] = useState(true);
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState("");
-  const [result, setResult] = useState(SEGMENTS[0].result);
+  const [result, setResult] = useState(LOSS);
+  const [slices, setSlices] = useState(null); // held still from the spin until the page is reloaded
   const [prize, setPrize] = useState(readSavedPrize);
   const [isSlow, setIsSlow] = useState(false);
 
@@ -211,6 +224,8 @@ export const SpinWheelModal = ({ isOpen, onClose, onExploreShop, onExploreJewell
     const email = form.email.trim().toLowerCase();
     document.activeElement?.blur(); // drops the phone keyboard so the wheel is in view
     setStep("spinning");
+    const onWheel = liveSlices?.length ? liveSlices : STARTING_SLICES;
+    setSlices(onWheel);
     wheelRef.current.start();
 
     try {
@@ -238,8 +253,9 @@ export const SpinWheelModal = ({ isOpen, onClose, onExploreShop, onExploreJewell
       setPrize(won);
       setResult(response.result);
 
-      const index = Math.max(0, SEGMENTS.findIndex((s) => s.result === response.result));
-      await wheelRef.current?.land(index, { win: Boolean(won) });
+      const landing = withPrize(onWheel, response.result);
+      setSlices(landing);
+      await wheelRef.current?.land(pickSlice(landing, response.result), { win: Boolean(won) });
       setStep("result");
     } catch (err) {
       await wheelRef.current?.abort();
@@ -250,6 +266,7 @@ export const SpinWheelModal = ({ isOpen, onClose, onExploreShop, onExploreJewell
         // fetch reports network failures as a TypeError with a technical message
         const offline = err instanceof TypeError || !err.message;
         setApiError(offline ? "We couldn't reach the shop. Check your connection and try again." : err.message);
+        setSlices(null);
         setStep("form");
       }
     }
@@ -261,8 +278,10 @@ export const SpinWheelModal = ({ isOpen, onClose, onExploreShop, onExploreJewell
   };
 
   // Where the wheel sits when the popup opens: on this visitor's result, or a prize to aim for
-  const shownResult = step === "form" ? "₹500 OFF" : prize?.result || result;
-  const restIndex = Math.max(0, SEGMENTS.findIndex((s) => s.result === shownResult));
+  const waiting = slices || (liveSlices?.length ? liveSlices : STARTING_SLICES);
+  const shownSlices = step === "spun" && prize ? withPrize(waiting, prize.result) : waiting;
+  const firstPrize = shownSlices.find((name) => name.startsWith("₹")) || shownSlices.find((name) => name !== shownSlices[0]); // the no-win section comes first
+  const restIndex = Math.max(0, shownSlices.indexOf(step === "form" || step === "spinning" ? firstPrize : prize?.result || result));
 
   const exploreButtons = (
     <div className="spin-actions">
@@ -295,7 +314,7 @@ export const SpinWheelModal = ({ isOpen, onClose, onExploreShop, onExploreJewell
           </button>
         )}
 
-        <SpinWheel ref={wheelRef} restIndex={restIndex} />
+        <SpinWheel ref={wheelRef} slices={shownSlices} restIndex={restIndex} />
 
         <div className="spin-panel" aria-live="polite">
           {step === "form" && (

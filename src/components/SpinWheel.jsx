@@ -1,20 +1,35 @@
 import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import confetti from "canvas-confetti";
+import { LOSS } from "../../server/utils/wheel.js";
 
-// `result` must match the result text the server sends back: the wheel lands wherever the server says
-export const SEGMENTS = [
-  { result: "Better Luck Next Time!", lines: ["Better luck", "next time"], tone: "burgundy" },
-  { result: "₹500 OFF", lines: ["₹500", "off"], tone: "gold", big: true },
-  { result: "Free Adjustable Ring", lines: ["Free", "ring"], tone: "cream" },
-  { result: "₹100 OFF", lines: ["₹100", "off"], tone: "pink", big: true },
-  { result: "Mystery Gift", lines: ["Mystery", "gift"], tone: "burgundy" },
-  { result: "Free Delivery", lines: ["Free", "delivery"], tone: "gold" },
-  { result: "20% OFF Jewellery", lines: ["20% off", "jewellery"], tone: "cream" },
-  { result: "10% OFF Nail Sets", lines: ["10% off", "nail sets"], tone: "pink" }
-];
+const TONES = ["burgundy", "gold", "cream", "pink"];
+const TONE_COLORS = { burgundy: "#7d3350", gold: "#d6b477", cream: "#fffdfb", pink: "#f3b6cb" };
+const BULBS = 16;
+const LINE_LETTERS = 10; // about what fits across a slice
 
-const SEGMENT_DEG = 360 / SEGMENTS.length;
-const BULBS = SEGMENTS.length * 2;
+// The last slice sits next to the first, so it can't share its colour
+const toneOf = (index, count) => (index === count - 1 && index % 4 === 0 ? "cream" : TONES[index % 4]);
+
+const SHORT_TEXT = {
+  [LOSS]: ["Better luck", "next time"],
+  "Free Adjustable Ring": ["Free", "ring"],
+  "Mystery Gift": ["Mystery", "gift"],
+  "Free Delivery": ["Free", "delivery"]
+};
+
+/** A prize's name cut into short lines for its slice */
+const sliceText = (name) => {
+  if (SHORT_TEXT[name]) return { lines: SHORT_TEXT[name] };
+  const [, amount, rest] = name.match(/^(₹[\d,]+|\d+%) OFF ?(.*)$/) || [];
+  if (amount) return amount.startsWith("₹") ? { lines: [amount, "off"], isBig: true } : { lines: [`${amount} off`, rest.toLowerCase()] };
+  const lines = [];
+  for (const word of name.split(" ")) {
+    const last = lines.at(-1);
+    if (last && (last.length + word.length < LINE_LETTERS || lines.length === 3)) lines[lines.length - 1] += ` ${word}`;
+    else lines.push(word);
+  }
+  return { lines };
+};
 
 // Speeds in degrees per second, times in seconds
 const WIND_BACK_DEG = 16;
@@ -36,9 +51,7 @@ const polar = (radius, deg) => {
   const rad = ((deg - 90) * Math.PI) / 180;
   return [(radius * Math.cos(rad)).toFixed(2), (radius * Math.sin(rad)).toFixed(2)];
 };
-const SLICE_PATH =
-  `M0 0 L${polar(144, -SEGMENT_DEG / 2).join(" ")} ` +
-  `A144 144 0 0 1 ${polar(144, SEGMENT_DEG / 2).join(" ")} Z`;
+const slicePath = (deg) => `M0 0 L${polar(144, -deg / 2).join(" ")} A144 144 0 0 1 ${polar(144, deg / 2).join(" ")} Z`;
 
 // A peg touches the pointer for this many degrees of turn, bending it this far before it springs back
 const PEG_CONTACT_DEG = 8;
@@ -66,21 +79,35 @@ function celebrate(canvas, wheel) {
   };
 }
 
+const SliceText = ({ name }) => {
+  const { lines, isBig } = sliceText(name);
+  const longest = Math.max(...lines.map((line) => line.length));
+  const size = Math.min(14, 158 / longest); // long words shrink to fit
+  const top = lines.length > 2 ? -112 : lines.length > 1 ? -104 : -98;
+  return lines.map((line, i) => (
+    <text key={i} y={top + i * (lines.length > 2 ? 15 : 16)} style={isBig && !i ? { fontSize: Math.min(22, 110 / line.length) } : { fontSize: size }} className={isBig && !i ? "is-big" : undefined}>
+      {line}
+    </text>
+  ));
+};
+
 /**
- * The prize wheel. Drive it through the ref:
+ * The prize wheel. `slices` are the names on it, clockwise, and `restIndex` is the one it waits on.
+ * Drive it through the ref:
  *   start()               begins spinning straight away and keeps going
  *   land(index, { win })  slows to a stop on that segment; resolves when the moment is over
  *   abort()               coasts to a stop without a result
  */
-export const SpinWheel = ({ ref, restIndex }) => {
+export const SpinWheel = ({ ref, slices, restIndex = 0 }) => {
+  const sliceDeg = 360 / slices.length;
   const wheelRef = useRef(null);
   const discRef = useRef(null);
   const blurRef = useRef(null);
   const pointerRef = useRef(null);
   const canvasRef = useRef(null);
-  const motionRef = useRef({ angle: -restIndex * SEGMENT_DEG, phase: "idle" });
+  const motionRef = useRef({ angle: -restIndex * sliceDeg, phase: "idle" });
   const cleanupRef = useRef(null);
-  const [initialAngle] = useState(-restIndex * SEGMENT_DEG);
+  const [initialAngle] = useState(-restIndex * sliceDeg);
   const [landedIndex, setLandedIndex] = useState(null);
   const [mood, setMood] = useState("idle"); // 'idle' | 'spinning' | 'win' | 'loss'
 
@@ -92,6 +119,13 @@ export const SpinWheel = ({ ref, restIndex }) => {
     []
   );
 
+  // The admin can change the prizes while the wheel is waiting
+  useEffect(() => {
+    if (mood !== "idle") return;
+    motionRef.current.angle = -restIndex * sliceDeg;
+    discRef.current.style.transform = `rotate(${motionRef.current.angle}deg)`;
+  }, [restIndex, sliceDeg, mood]);
+
   // Written straight to the DOM: re-rendering React 60 times a second would drop frames on phones
   const paint = (motion, dt) => {
     const speed = Math.abs(motion.speed);
@@ -99,12 +133,12 @@ export const SpinWheel = ({ ref, restIndex }) => {
     blurRef.current.style.transform = `rotate(${motion.angle}deg)`;
     blurRef.current.style.opacity = Math.min(0.88, Math.max(0, (speed - 260) / 560)).toFixed(3);
 
-    const sincePeg = mod(motion.angle + SEGMENT_DEG / 2 + PEG_CONTACT_DEG / 2, SEGMENT_DEG);
+    const sincePeg = mod(motion.angle + sliceDeg / 2 + PEG_CONTACT_DEG / 2, sliceDeg);
     const push = sincePeg < PEG_CONTACT_DEG ? (sincePeg / PEG_CONTACT_DEG) * PEG_PUSH_DEG : 0;
     motion.bend = Math.max(push, motion.bend * Math.exp(-dt * 16));
     pointerRef.current.style.transform = `translateX(-50%) rotate(${-motion.bend}deg)`;
 
-    const pegsPassed = Math.floor((motion.angle + SEGMENT_DEG / 2) / SEGMENT_DEG);
+    const pegsPassed = Math.floor((motion.angle + sliceDeg / 2) / sliceDeg);
     if (pegsPassed !== motion.pegsPassed) {
       if (motion.phase === "slowing" && speed < HAPTIC_BELOW_SPEED) navigator.vibrate?.(8);
       motion.pegsPassed = pegsPassed;
@@ -191,8 +225,8 @@ export const SpinWheel = ({ ref, restIndex }) => {
       if (!prefersReducedMotion()) run();
     },
     async land(index, { win }) {
-      const offCentre = (Math.random() - 0.5) * SEGMENT_DEG * 0.5;
-      await stopAt(-index * SEGMENT_DEG + offCentre, SLOWDOWN_TIME);
+      const offCentre = (Math.random() - 0.5) * sliceDeg * 0.5;
+      await stopAt(-index * sliceDeg + offCentre, SLOWDOWN_TIME);
       setLandedIndex(index);
       setMood(win ? "win" : "loss");
       if (win) navigator.vibrate?.([40, 60, 40]);
@@ -202,10 +236,13 @@ export const SpinWheel = ({ ref, restIndex }) => {
       await wait(win ? 1100 : 700);
     },
     async abort() {
-      await stopAt(0, 0.6);
+      await stopAt(-restIndex * sliceDeg, 0.6);
       setMood("idle");
     }
   }));
+
+  const path = slicePath(sliceDeg);
+  const colors = slices.map((_, i) => TONE_COLORS[toneOf(i, slices.length)]); // smeared together while it's fast
 
   return (
     <>
@@ -221,35 +258,32 @@ export const SpinWheel = ({ ref, restIndex }) => {
           viewBox="-160 -160 320 320"
           style={{ transform: `rotate(${initialAngle}deg)` }}
         >
-          {SEGMENTS.map((segment, i) => (
+          {slices.map((name, i) => (
             <g
-              key={segment.result}
-              className={`spin-slice spin-slice--${segment.tone}${
+              key={i}
+              className={`spin-slice spin-slice--${toneOf(i, slices.length)}${
                 landedIndex !== null && landedIndex !== i ? " is-dimmed" : ""
               }`}
-              transform={`rotate(${i * SEGMENT_DEG})`}
+              transform={`rotate(${i * sliceDeg})`}
             >
-              <path d={SLICE_PATH} />
-              <text y="-104" className={segment.big ? "is-big" : undefined}>
-                {segment.lines[0]}
-              </text>
-              <text y="-88">{segment.lines[1]}</text>
+              <path d={path} />
+              <SliceText name={name} />
             </g>
           ))}
           {landedIndex !== null && (
             <path
               className="spin-wheel__glow"
-              d={SLICE_PATH}
-              transform={`rotate(${landedIndex * SEGMENT_DEG})`}
+              d={path}
+              transform={`rotate(${landedIndex * sliceDeg})`}
             />
           )}
-          {SEGMENTS.map((segment, i) => {
-            const [cx, cy] = polar(141, (i + 0.5) * SEGMENT_DEG);
-            return <circle key={segment.result} className="spin-wheel__peg" cx={cx} cy={cy} r="3.6" />;
+          {slices.map((name, i) => {
+            const [cx, cy] = polar(141, (i + 0.5) * sliceDeg);
+            return <circle key={i} className="spin-wheel__peg" cx={cx} cy={cy} r="3.6" />;
           })}
         </svg>
 
-        <div ref={blurRef} className="spin-wheel__blur" />
+        <div ref={blurRef} className="spin-wheel__blur" style={{ background: `conic-gradient(${colors.join(", ")}, ${colors[0]})` }} />
 
         <svg className="spin-wheel__layer" viewBox="-160 -160 320 320">
           {["even", "odd"].map((set, offset) => (

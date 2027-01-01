@@ -7,6 +7,7 @@ import MaterialPayment from "../models/MaterialPayment.js";
 import Product from "../models/Product.js";
 import JewelleryProduct from "../models/JewelleryProduct.js";
 import SpinWheelLead from "../models/SpinWheelLead.js";
+import { discountOf } from "../utils/wheel.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { orderPreviewLimiter } from "../middleware/limits.js";
 
@@ -76,7 +77,7 @@ const priceOrder = async (items, coupon) => {
   }).lean();
   if (!lead) throw invalid("That coupon is invalid, expired or redeemed.");
   const nails = round(items.reduce((sum, item) => sum + (item.type === "nails" ? item.price * item.quantity : 0), 0));
-  const rules = {
+  const rules = { // codes won before the wheel could be edited
     "10% OFF Nail Sets": [nails > 0, nails * 0.1],
     "20% OFF Jewellery": [subtotal > nails, (subtotal - nails) * 0.2],
     "₹100 OFF": [subtotal > 999, 100],
@@ -85,8 +86,9 @@ const priceOrder = async (items, coupon) => {
     "Free Adjustable Ring": [subtotal > 999, 0],
     "Mystery Gift": [subtotal > 999, 0]
   };
-  const [eligible, amount] = rules[lead.result] || [];
-  if (!eligible) throw invalid(lead.condition || "This coupon does not apply to your bag.");
+  const [eligible, oldAmount] = rules[lead.result] || [];
+  const amount = lead.prize ? discountOf(lead.prize, subtotal, nails) : eligible ? oldAmount : null;
+  if (amount === null) throw invalid(lead.condition || "This coupon does not apply to your bag.");
   const discount = round(amount);
   return { items, subtotal, total: round(subtotal - discount), coupon: {
     code, discount, prize: lead.result, expiresAt: lead.couponExpiresAt

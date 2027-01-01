@@ -41,6 +41,12 @@ const SpinWheelLeadSchema = new mongoose.Schema(
       type: String,
       default: ""
     },
+    // The prize as it was when won, so changing the wheel later never changes a code
+    prizeId: String,
+    prize: {
+      type: { _id: false, kind: String, value: Number, minOrder: Number },
+      default: undefined
+    },
     // Left unset for losing spins: the sparse unique index skips missing values, not empty ones
     couponCode: {
       type: String,
@@ -74,6 +80,8 @@ const SpinWheelLeadSchema = new mongoose.Schema(
 // Indexes for fast searching and sorting (email already has unique index on field)
 SpinWheelLeadSchema.index({ createdAt: -1 });
 SpinWheelLeadSchema.index({ phoneNumber: 1 });
+SpinWheelLeadSchema.index({ prizeId: 1 });
+SpinWheelLeadSchema.index({ result: 1 });
 
 const SpinWheelLead =
   mongoose.models.SpinWheelLead ||

@@ -1,0 +1,100 @@
+/* Spins > Edit the wheel, and the card that opens it */
+.adm .wheel-card { display: flex; align-items: center; gap: 14px; width: calc(100% - 2 * var(--gap)); margin: 0 var(--gap) 22px; padding: 16px; border-radius: 22px; background: linear-gradient(140deg, #f6e5c3, #e3c48a); color: var(--deep); box-shadow: var(--shadow); }
+.adm .wheel-card .mini-wheel { width: 54px; height: 54px; flex: none; }
+.adm .wheel-card > span:nth-child(2) { flex: 1; min-width: 0; }
+.adm .wheel-card b { display: block; font: 600 21px/1.2 var(--font-serif); }
+.adm .wheel-card small { display: block; margin-top: 3px; font-size: 14px; color: #5b3517; }
+.adm .wheel-card .pill { display: inline-block; margin-top: 8px; white-space: normal; }
+.adm .spins-list-title { margin: 0 var(--gap) 12px; }
+.adm .pill.is-out { background: var(--bad-bg); color: var(--bad); }
+
+.adm .wheel-editor > header > span { width: 44px; }
+.adm .wheel-loading { display: block; padding: 20px var(--gap); }
+.adm .wheel-preview { position: relative; display: grid; justify-items: center; gap: 12px; padding: 30px 16px 16px; overflow: hidden; text-align: center; }
+.adm .wheel-preview .spin-wheel { width: min(70vw, 290px); max-width: none; }
+.adm .wheel-preview .spin-wheel svg { width: 100%; height: 100%; stroke-width: 0; }
+.adm .wheel-preview .spin-wheel .spin-wheel__pointer { width: 10%; height: auto; stroke-width: 2.5; }
+.adm .wheel-preview > p { min-height: 22px; font-size: 15px; color: var(--mute); }
+.adm .wheel-preview > p b { color: var(--wine); }
+
+.adm .wheel-odds > div { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 7px; }
+.adm .wheel-odds i { flex: 0 1 0; background: #e6d9de; }
+.adm .wheel-odds p { margin-top: 8px; font-size: 15px; }
+.adm .wheel-odds p b { font-size: 19px; color: var(--wine); }
+.adm :is(.wheel-odds, .prize-top, .prize-kinds) i[data-kind="gift"] { background: #c8953b; }
+.adm :is(.wheel-odds, .prize-top, .prize-kinds) i[data-kind="money"] { background: #8f2f5c; }
+.adm :is(.wheel-odds, .prize-top, .prize-kinds) i[data-kind="nails"] { background: #d4668e; }
+.adm :is(.wheel-odds, .prize-top, .prize-kinds) i[data-kind="jewellery"] { background: #7a5ba6; }
+.adm :is(.wheel-odds, .prize-top, .prize-kinds) i[data-kind="delivery"] { background: #2f7d6b; }
+
+.adm .prize-list { display: grid; gap: 12px; }
+.adm .prize-card { padding: 14px; border: 1px solid var(--card-line); border-radius: 20px; background: #fffafb; }
+.adm .prize-card.is-off { background: #f6f2f4; }
+.adm .prize-card.is-off .prize-top > :is(i, span) { opacity: 0.6; }
+.adm .prize-top, .adm .prize-loss { display: flex; align-items: center; gap: 12px; }
+.adm :is(.prize-top, .prize-loss, .prize-kinds button) > i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff; flex: none; }
+.adm :is(.prize-top, .prize-loss, .prize-kinds button) > i svg { width: 22px; height: 22px; }
+.adm :is(.prize-top, .prize-loss) > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.adm :is(.prize-top, .prize-loss) b { display: block; font-size: 17px; line-height: 1.3; }
+.adm :is(.prize-top, .prize-loss) small { display: block; line-height: 1.35; }
+.adm .prize-loss { flex-wrap: wrap; padding: 14px; border-radius: 20px; background: #f1ebed; }
+.adm .prize-loss > i { background: #85737a; }
+.adm .prize-loss strong { font: 600 30px/1 var(--font-serif); font-variant-numeric: lining-nums; color: var(--wine); }
+.adm .prize-loss :is(label, .error) { flex: 1 0 100%; }
+.adm .prize-loss.is-over { background: var(--bad-bg); }
+.adm .prize-loss.is-over :is(small, strong) { color: var(--bad); }
+.adm .prize-switch { text-align: center; flex: none; }
+.adm .prize-switch small { margin-top: -5px; font-weight: 600; }
+.adm .prize-chance { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.adm .prize-chance b, .adm .prize-chance small { display: block; }
+.adm .prize-chance b { font-size: 15px; }
+.adm .prize-chance .sale-stepper { width: 148px; margin: 0; flex: none; }
+.adm .prize-foot { display: flex; align-items: center; gap: 8px; margin: 6px 0 -8px; }
+.adm .prize-foot .text-btn { display: flex; align-items: center; gap: 4px; margin: 0 -8px 0 auto; padding: 0 8px; font-size: 15px; }
+.adm .prize-foot .text-btn svg { width: 18px; height: 18px; transition: transform 0.2s; }
+.adm .prize-foot [aria-expanded="true"] svg { transform: rotate(180deg); }
+.adm .prize-fields { display: grid; gap: 12px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.adm .prize-fields .two { align-items: end; }
+.adm .prize-fields .two:empty { display: none; }
+.adm .prize-fields small b { color: var(--warn); }
+.adm .prize-says { padding: 12px 14px; border-radius: 14px; background: var(--pink); color: var(--wine); font-size: 15px; }
+.adm .prize-says :is(b, small) { display: block; }
+.adm .prize-says b { font: 600 20px/1.3 var(--font-serif); overflow-wrap: anywhere; }
+.adm .prize-card > .error { margin-top: 10px; }
+.adm .wheel-editor .wheel-count { margin: -4px 0 0; }
+.adm .wheel-editor .segments { margin: 0; }
+.adm .wheel-editor .segments button { font-size: 18px; }
+
+.adm .wheel-review { display: grid; gap: 14px; }
+.adm .wheel-review table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.adm .wheel-review :is(th, td) { padding: 10px 8px; text-align: right; vertical-align: top; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.adm .wheel-review th:first-child { text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+.adm .wheel-review thead th { padding-block: 4px 8px; font-size: 14px; font-weight: 600; color: var(--mute); }
+.adm .wheel-review th small { display: block; font-weight: 400; line-height: 1.4; }
+.adm .wheel-review td { width: 62px; }
+.adm .wheel-review td:nth-child(2) { color: var(--mute); }
+.adm .wheel-review .is-changed :is(th, td) { background: var(--pink); }
+.adm .wheel-review .is-changed td:last-child { font-weight: 800; color: var(--wine); }
+.adm .wheel-review tfoot :is(th, td) { border: 0; border-top: 2px solid var(--wine); font-weight: 800; }
+.adm .wheel-review .review-ok { display: flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 600; }
+.adm .wheel-review .review-ok svg { width: 20px; height: 20px; flex: none; }
+.adm .prize-kinds { display: grid; gap: 10px; }
+.adm .prize-kinds button { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px; border: 1px solid var(--card-line); border-radius: 18px; background: #fffafb; font-size: 17px; }
+
+@media (max-width: 350px) {
+  .adm .prize-fields .two { grid-template-columns: 1fr; }
+  .adm .prize-chance .sale-stepper { width: 132px; }
+  .adm .prize-card { padding: 12px; }
+  .adm .prize-top { gap: 8px; }
+  .adm .prize-top > i { width: 32px; height: 32px; border-radius: 10px; }
+  .adm .prize-top > i svg { width: 18px; height: 18px; }
+  .adm .prize-top b { font-size: 16px; }
+}
+@media (min-width: 768px) {
+  .adm .wheel-preview { position: sticky; top: 0; align-self: start; padding-top: 44px; }
+  .adm .wheel-preview .spin-wheel { width: min(100%, 340px); }
+}
+@media (min-width: 960px) {
+  .adm .wheel-card { width: 100%; max-width: 620px; margin-inline: 0; }
+  .adm .spins-list-title { margin-inline: 0; }
+}

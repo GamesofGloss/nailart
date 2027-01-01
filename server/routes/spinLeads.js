@@ -3,7 +3,9 @@ import SpinWheelLead from "../models/SpinWheelLead.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { clientIp, spinLimiter } from "../middleware/limits.js";
 import { sendSpinResultEmail } from "../services/mailService.js";
+import { WheelError, loadWheel, saveWheel, winnable, withStock } from "../services/wheel.js";
 import { COUPON_VALID_DAYS, createCouponCode, pickPrize } from "../config/spinPrizes.js";
+import { LOSS, conditionOf, resultOf } from "../utils/wheel.js";
 
 const router = express.Router();
 
@@ -12,10 +14,15 @@ const MAX_EMAIL_LENGTH = 254;
 
 async function saveLeadWithPrize(contact) {
   // Picked here, never taken from the request
-  const prize = pickPrize();
-  const fields = { ...contact, result: prize.result, condition: prize.condition };
-  if (prize.isLoss) return SpinWheelLead.create(fields);
+  const { prizes, lossName } = await loadWheel();
+  const prize = pickPrize(winnable(prizes));
+  const won = prize && (prize.stock === null ? await saveWin(contact, prize) : await withStock(prize, () => saveWin(contact, prize)));
+  return won || SpinWheelLead.create({ ...contact, result: lossName });
+}
 
+async function saveWin(contact, prize) {
+  const { id, kind, value, minOrder } = prize;
+  const fields = { ...contact, result: resultOf(prize), condition: conditionOf(prize), prizeId: id, prize: { kind, value, minOrder } };
   const couponExpiresAt = new Date(Date.now() + COUPON_VALID_DAYS * 24 * 60 * 60 * 1000);
   for (let attempt = 1; ; attempt += 1) {
     try {
@@ -56,7 +63,7 @@ const formatLead = (lead) => ({
   phoneNumber: lead.phoneNumber,
   email: lead.email,
   source: lead.source || "Spin the Wheel",
-  result: lead.result || "Better Luck Next Time!",
+  result: lead.result || LOSS,
   condition: lead.condition || "",
   couponCode: lead.couponCode || "",
   couponExpiresAt: lead.couponExpiresAt || null,
@@ -245,7 +252,7 @@ router.get("/export", requireAdmin, async (req, res) => {
       escapeCsv(lead.phoneNumber),
       escapeCsv(lead.email),
       escapeCsv(lead.source || "Spin the Wheel"),
-      escapeCsv(lead.result || "Better Luck Next Time!"),
+      escapeCsv(lead.result || LOSS),
       escapeCsv(lead.couponCode || ""),
       escapeCsv(formatDate(lead.couponExpiresAt)),
       escapeCsv(formatDate(lead.couponRedeemedAt)),
@@ -268,6 +275,36 @@ router.get("/export", requireAdmin, async (req, res) => {
       success: false,
       message: "Failed to export leads to CSV"
     });
+  }
+});
+
+/**
+ * Admin: The wheel's prizes, chances and stock
+ * GET /api/admin/spin-leads/wheel
+ */
+router.get("/wheel", requireAdmin, async (req, res) => {
+  try {
+    return res.json({ success: true, wheel: await loadWheel() });
+  } catch (error) {
+    console.error("Load wheel error:", error);
+    return res.status(500).json({ success: false, message: "Couldn't load the wheel. Please try again." });
+  }
+});
+
+/**
+ * Admin: Save the wheel. Customers get it straight away; codes already won don't change.
+ * PUT /api/admin/spin-leads/wheel
+ * Body: { version, sections, lossName, prizes }
+ */
+router.put("/wheel", requireAdmin, async (req, res) => {
+  try {
+    return res.json({ success: true, wheel: await saveWheel(req.body) });
+  } catch (error) {
+    if (error instanceof WheelError) {
+      return res.status(error.status).json({ success: false, message: error.message, prizeId: error.id });
+    }
+    console.error("Save wheel error:", error);
+    return res.status(500).json({ success: false, message: "Couldn't save the wheel. Please try again." });
   }
 });
 

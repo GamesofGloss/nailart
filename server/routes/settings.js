@@ -1,6 +1,7 @@
 import express from "express";
 import SiteSettings, { DEFAULT_FEATURED_SET } from "../models/SiteSettings.js";
 import { requireAdmin } from "../middleware/auth.js";
+import { publicSlices } from "../services/wheel.js";
 
 const router = express.Router();
 
@@ -105,10 +106,10 @@ const serializeSettings = (doc) => {
  */
 router.get("/", async (req, res) => {
   try {
-    const doc = await SiteSettings.findOne({ key: "default" }).lean();
+    const [doc, wheel] = await Promise.all([SiteSettings.findOne({ key: "default" }).lean(), publicSlices()]);
     return res.json({
       success: true,
-      settings: serializeSettings(doc)
+      settings: { ...serializeSettings(doc), wheel }
     });
   } catch (error) {
     console.error("Fetch site settings error:", error);
@@ -205,7 +206,7 @@ router.put("/", requireAdmin, async (req, res) => {
     return res.json({
       success: true,
       message: "Homepage settings saved to MongoDB Atlas!",
-      settings: serializeSettings(updated)
+      settings: { ...serializeSettings(updated), wheel: await publicSlices() }
     });
   } catch (error) {
     console.error("Update site settings error:", error);

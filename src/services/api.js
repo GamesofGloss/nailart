@@ -405,6 +405,22 @@ export const exportSpinLeadsCsv = async () => {
   return true;
 };
 
+/** Admin: The wheel's prizes, chances and live stock: { version, sections, lossName, prizes } */
+const wheelRequest = async (options) => {
+  const res = await fetch(`${API_BASE}/api/admin/spin-leads/wheel`, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404 && !data.message) throw new Error("The shop's server is still running an older version. Restart or update it, then try again.");
+  if (!res.ok || !data.success) {
+    throw Object.assign(new Error(data.message || "The shop's server didn't answer properly. Please try again in a minute."), { prizeId: data.prizeId });
+  }
+  return data.wheel;
+};
+export const fetchWheelAdmin = () => wheelRequest();
+export const saveWheelAdmin = (wheel) => wheelRequest({ method: "PUT", body: JSON.stringify(wheel) });
+
 /**
  * Admin: Check whether a customer's code is real, used or expired
  */

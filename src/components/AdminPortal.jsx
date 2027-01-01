@@ -181,7 +181,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
         )}
         {tab === "orders" && <AdminOrders items={catalog.items} fail={fail} notify={notify} />}
         {tab === "sales" && <AdminSales items={catalog.items} fail={fail} />}
-        {tab === "spins" && <AdminSpins initialSort={spinSort} fail={fail} notify={notify} />}
+        {tab === "spins" && <AdminSpins initialSort={spinSort} fail={fail} notify={notify} onWheelChange={(wheel) => onUpdateSiteSettings({ ...siteSettings, wheel })} />}
         {tab === "reviews" && <AdminReviews fail={fail} notify={notify} onEditHomepage={() => goTo("homepage")} />}
         {tab === "homepage" && (
           <AdminHomepage

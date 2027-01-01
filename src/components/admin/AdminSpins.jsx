@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDownUp,
   CheckCircle2,
+  ChevronRight,
   CircleSlash,
   Copy,
   Download,
@@ -17,10 +18,13 @@ import {
   deleteSpinLeadAdmin,
   exportSpinLeadsCsv,
   fetchSpinLeadsAdmin,
+  fetchWheelAdmin,
   setSpinCouponRedeemed
 } from "../../services/api.js";
 import { createWhatsAppUrl } from "../../utils/whatsapp.js";
+import { resultOf, sliceNames } from "../../../server/utils/wheel.js";
 import { ConfirmSheet, Segments, Sheet, Stat, formatDay } from "./AdminUi.jsx";
+import { WheelEditor } from "./WheelEditor.jsx";
 
 const PAGE_SIZE = 25;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -227,7 +231,9 @@ export const SpinSheet = ({ lead, code, isCheck = false, notify, onClose, onChan
   );
 };
 
-export const AdminSpins = ({ initialSort, fail, notify }) => {
+export const AdminSpins = ({ initialSort, fail, notify, onWheelChange }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [runOut, setRunOut] = useState([]); // names of gifts with none left
   const [status, setStatus] = useState("ready");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState(initialSort);
@@ -286,9 +292,18 @@ export const AdminSpins = ({ initialSort, fail, notify }) => {
     loadCounts();
   }, [loadCounts]);
 
+  const loadRunOut = useCallback(
+    () => fetchWheelAdmin().then(({ prizes }) => setRunOut(prizes.filter(({ isOn, left }) => isOn && left === 0).map(resultOf))).catch(() => {}), // the editor reports the problem
+    []
+  );
+  useEffect(() => {
+    loadRunOut();
+  }, [loadRunOut]);
+
   const refresh = () => {
     loadPage(1);
     loadCounts();
+    loadRunOut();
   };
 
   const showStatus = (next) => {
@@ -333,6 +348,17 @@ export const AdminSpins = ({ initialSort, fail, notify }) => {
         </div>
       </header>
 
+      <button type="button" className="wheel-card" onClick={() => setIsEditing(true)}>
+        <span className="mini-wheel" />
+        <span>
+          <b>Edit the wheel</b>
+          <small>Change sections, names, prizes and chances</small>
+          {runOut.length > 0 && <span className="pill is-out">Run out: {runOut.join(", ")}</span>}
+        </span>
+        <ChevronRight />
+      </button>
+
+      <h2 className="spins-list-title">Players and their codes</h2>
       <div className="toolbar">
         <Segments
           label="Show"
@@ -377,6 +403,18 @@ export const AdminSpins = ({ initialSort, fail, notify }) => {
         <div ref={endRef} />
       </div>
 
+      {isEditing && (
+        <WheelEditor
+          fail={fail}
+          onClose={() => setIsEditing(false)}
+          onSaved={(wheel) => {
+            setIsEditing(false);
+            loadRunOut();
+            onWheelChange(sliceNames(wheel.prizes.filter(({ isOn, left }) => isOn && left !== 0), wheel));
+            notify("Saved. Customers see the new wheel now");
+          }}
+        />
+      )}
       {openLead && (
         <SpinSheet lead={openLead} notify={notify} onClose={() => setOpenLead(null)} onChanged={refresh} />
       )}

@@ -98,24 +98,12 @@
   stroke-width: 1;
 }
 
-/* The slice colours smeared together, faded in with speed. Far cheaper than a real blur filter.
-   Order matches SEGMENTS in SpinWheel.jsx. */
+/* The slice colours smeared together, faded in with speed. Far cheaper than a real blur filter. */
 .spin-wheel__blur {
   position: absolute;
   inset: 5%;
   border-radius: 50%;
   opacity: 0;
-  background: conic-gradient(
-    #7d3350,
-    #d6b477 45deg,
-    #fffdfb 90deg,
-    #f3b6cb 135deg,
-    #7d3350 180deg,
-    #d6b477 225deg,
-    #fffdfb 270deg,
-    #f3b6cb 315deg,
-    #7d3350
-  );
 }
 
 /* The tip swings; the round end stays put */

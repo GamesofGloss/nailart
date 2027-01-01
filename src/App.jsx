@@ -31,6 +31,8 @@ import { Sparkles, X, CheckCircle, Heart } from "lucide-react";
 // The product a link leads to, sent along with the page by api/page.js
 const linkedItem = JSON.parse(document.getElementById("opened-item")?.textContent || "null");
 
+const WHEEL_WAIT_MS = 4000; // a sleeping server can take a minute
+
 const shouldOfferSpin = () => {
   if (window.location.hash === "#admin") return false;
   try {
@@ -71,6 +73,8 @@ export function App() {
 
   // Spin wheel: false, "offered" (it opens by itself, once a visit) or "asked" (they tapped the wheel button)
   const [spinWheel, setSpinWheel] = useState(() => (shouldOfferSpin() ? "offered" : false));
+
+  const [isWheelKnown, setIsWheelKnown] = useState(Boolean(siteSettings?.wheel)); // so it opens with today's prizes on it
 
   useEffect(() => {
     if (shouldOfferSpin()) setSpinWheel((shown) => shown || "offered");
@@ -158,7 +162,10 @@ export function App() {
       })
       .catch((err) => {
         console.warn("Site settings sync notice:", err.message);
-      });
+      })
+      .finally(() => setIsWheelKnown(true));
+    const timer = setTimeout(() => setIsWheelKnown(true), WHEEL_WAIT_MS);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleUpdateSiteSettings = (nextSettings) => {
@@ -349,7 +356,7 @@ export function App() {
 
   // The wheel never opens by itself over something the customer is doing
   const isBusy = Boolean(slug) || cart.length > 0 || cartDrawerOpen || quizModalOpen || sizingModalOpen || customOrderModalOpen;
-  const isSpinOpen = !isAdmin && (spinWheel === "asked" || (spinWheel === "offered" && !isBusy));
+  const isSpinOpen = !isAdmin && (spinWheel === "asked" || (spinWheel === "offered" && !isBusy && isWheelKnown));
 
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
@@ -567,6 +574,7 @@ export function App() {
       {/* 7. Spin the Wheel Promotional Entry Popup */}
       <SpinWheelModal
         isOpen={isSpinOpen}
+        slices={siteSettings?.wheel}
         onClose={() => setSpinWheel(false)}
         onExploreShop={() => {
           setSpinWheel(false);
