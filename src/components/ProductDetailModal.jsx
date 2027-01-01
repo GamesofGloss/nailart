@@ -9,6 +9,7 @@ import {
   ChevronRight
 } from "lucide-react";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
+import { isReadyMade } from "../utils/nailOptions.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
 import { ProductReviews } from "./ProductReviews.jsx";
 import { Photo } from "./Photo.jsx";
@@ -47,6 +48,14 @@ export const ProductDetailModal = ({
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   if (!product) return null;
+
+  const options = [
+    { id: "shape", label: "Shape", value: selectedShape, isFixed: displayedShapes.length === 1 },
+    { id: "length", label: "Length", value: selectedLength, isFixed: displayedLengths.length === 1 },
+    { id: "size", label: "Size", value: selectedSize, isFixed: displayedSizes.length === 1 }
+  ];
+  const fixed = options.filter((option) => option.isFixed);
+  const stepOf = (id) => options.filter((option) => !option.isFixed).findIndex((option) => option.id === id) + 1;
 
   const images = product.gallery || [product.image];
 
@@ -165,89 +174,113 @@ export const ProductDetailModal = ({
                   {product.longDescription || product.shortDescription}
                 </p>
 
+                {/* What this set comes in, when there's nothing to pick */}
+                {fixed.length > 0 && (
+                  <div className="fixed-options">
+                    {isReadyMade(product) && <p><b>Ready-made set</b>Already made, so it comes exactly like this.</p>}
+                    <dl>
+                      {fixed.map(({ id, label, value }) => (
+                        <div key={id}>
+                          <dt>{label}</dt>
+                          <dd>{value.split(" / ")[0]}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {displayedSizes.length === 1 && (
+                      <button type="button" onClick={onOpenSizing}><Ruler />Check if size {selectedSize} fits you</button>
+                    )}
+                  </div>
+                )}
+
                 {/* 1. Shape Selection */}
-                <div className="mb-5">
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold text-[#242124] uppercase tracking-wider">
-                      1. Select Shape: <span className="text-[#64263C] font-serif">{selectedShape}</span>
-                    </label>
+                {displayedShapes.length > 1 && (
+                  <div className="mb-5">
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-bold text-[#242124] uppercase tracking-wider">
+                        {stepOf("shape")}. Select Shape: <span className="text-[#64263C] font-serif">{selectedShape}</span>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                      {displayedShapes.map((s) => (
+                        <button
+                          key={s.id}
+                          onClick={() => setSelectedShape(s.id)}
+                          className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center ${selectedShape === s.id
+                            ? "border-[#64263C] bg-white ring-2 ring-pink-300 font-bold"
+                            : "border-pink-200 bg-white/60 hover:bg-white text-[#5A5255]"
+                            }`}
+                        >
+                          <NailShapeIcon
+                            shape={s.id}
+                            className="w-5 h-8 mb-1"
+                            color={selectedShape === s.id ? "#64263C" : "#D6B477"}
+                          />
+                          <span className="text-[10px] truncate max-w-full">{s.name.split("/")[0]}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-5 gap-2">
-                    {displayedShapes.map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={() => setSelectedShape(s.id)}
-                        className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center ${selectedShape === s.id
-                          ? "border-[#64263C] bg-white ring-2 ring-pink-300 font-bold"
-                          : "border-pink-200 bg-white/60 hover:bg-white text-[#5A5255]"
-                          }`}
-                      >
-                        <NailShapeIcon
-                          shape={s.id}
-                          className="w-5 h-8 mb-1"
-                          color={selectedShape === s.id ? "#64263C" : "#D6B477"}
-                        />
-                        <span className="text-[10px] truncate max-w-full">{s.name.split("/")[0]}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                )}
 
                 {/* 2. Length Selection */}
-                <div className="mb-5">
-                  <label className="text-xs font-bold text-[#242124] uppercase tracking-wider block mb-2">
-                    2. Select Length: <span className="text-[#64263C] font-serif">{selectedLength}</span>
-                  </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {displayedLengths.map((len) => (
-                      <button
-                        key={len}
-                        onClick={() => setSelectedLength(len)}
-                        className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all ${selectedLength === len
-                          ? "border-[#64263C] bg-[#64263C] text-white shadow-sm"
-                          : "border-pink-200 bg-white hover:bg-pink-50 text-[#5A5255]"
-                          }`}
-                      >
-                        {len}
-                      </button>
-                    ))}
+                {displayedLengths.length > 1 && (
+                  <div className="mb-5">
+                    <label className="text-xs font-bold text-[#242124] uppercase tracking-wider block mb-2">
+                      {stepOf("length")}. Select Length: <span className="text-[#64263C] font-serif">{selectedLength}</span>
+                    </label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {displayedLengths.map((len) => (
+                        <button
+                          key={len}
+                          onClick={() => setSelectedLength(len)}
+                          className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all ${selectedLength === len
+                            ? "border-[#64263C] bg-[#64263C] text-white shadow-sm"
+                            : "border-pink-200 bg-white hover:bg-pink-50 text-[#5A5255]"
+                            }`}
+                        >
+                          {len}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* 3. Nail Bed Size Selection */}
-                <div className="mb-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold text-[#242124] uppercase tracking-wider">
-                      3. Select Size: <span className="text-[#64263C] font-serif">{selectedSize}</span>
-                    </label>
-                    <button
-                      onClick={onOpenSizing}
-                      className="text-xs text-[#64263C] font-bold underline hover:text-[#D6B477] flex items-center gap-1"
-                    >
-                      <Ruler className="w-3.5 h-3.5" />
-                      <span>Size Guide (mm)</span>
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-5 gap-2">
-                    {displayedSizes.map((sz) => (
+                {displayedSizes.length > 1 && (
+                  <div className="mb-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-bold text-[#242124] uppercase tracking-wider">
+                        {stepOf("size")}. Select Size: <span className="text-[#64263C] font-serif">{selectedSize}</span>
+                      </label>
                       <button
-                        key={sz}
-                        onClick={() => setSelectedSize(sz)}
-                        className={`py-2 rounded-xl border text-xs font-bold transition-all ${selectedSize === sz
-                          ? "border-[#64263C] bg-[#64263C] text-white shadow-sm"
-                          : "border-pink-200 bg-white hover:bg-pink-50 text-[#5A5255]"
-                          }`}
+                        onClick={onOpenSizing}
+                        className="text-xs text-[#64263C] font-bold underline hover:text-[#D6B477] flex items-center gap-1"
                       >
-                        {sz}
+                        <Ruler className="w-3.5 h-3.5" />
+                        <span>Size Guide (mm)</span>
                       </button>
-                    ))}
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                      {displayedSizes.map((sz) => (
+                        <button
+                          key={sz}
+                          onClick={() => setSelectedSize(sz)}
+                          className={`py-2 rounded-xl border text-xs font-bold transition-all ${selectedSize === sz
+                            ? "border-[#64263C] bg-[#64263C] text-white shadow-sm"
+                            : "border-pink-200 bg-white hover:bg-pink-50 text-[#5A5255]"
+                            }`}
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
+                    {selectedSize === "Custom" && (
+                      <p className="text-[11px] text-[#5A5255] mt-1.5 italic">
+                        ✨ Enter or reuse your thumb-to-pinky widths at checkout.
+                      </p>
+                    )}
                   </div>
-                  {selectedSize === "Custom" && (
-                    <p className="text-[11px] text-[#5A5255] mt-1.5 italic">
-                      ✨ Enter or reuse your thumb-to-pinky widths at checkout.
-                    </p>
-                  )}
-                </div>
+                )}
 
                 {/* CTAs: WhatsApp Order & Add to Bag */}
                 <div className="space-y-3 mb-6">

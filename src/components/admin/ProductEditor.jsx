@@ -1,9 +1,11 @@
 import React, { useRef, useState } from "react";
 import { ArrowLeft, Camera, Link2, Plus, Star, Trash2 } from "lucide-react";
 import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, guessTags } from "../../utils/quizMatch.js";
+import { isReadyMade } from "../../utils/nailOptions.js";
 import { NailShapeIcon } from "../NailShapeIcon.jsx";
 import {
   Photo,
+  Segments,
   Sheet,
   SheetHead,
   Switch,
@@ -186,6 +188,61 @@ const OptionTiles = ({ option, form, onChange }) => {
   );
 };
 
+/** One tap picks the only value this set comes in */
+const FixedTiles = ({ option, form, onChange }) => (
+  <div className="options">
+    <div className="options-head"><h3>{option.one[0].toUpperCase() + option.one.slice(1)}</h3></div>
+    <div className={`tiles ${option.list}`} role="group" aria-label={`The ${option.one} of this set`}>
+      {option.values.filter((value) => value !== "Custom").map((value) => {
+        const isOn = form[option.first] === value;
+        return (
+          <div key={value} className={`tile${isOn ? " is-on is-fixed" : ""}`}>
+            <button type="button" aria-pressed={isOn} onClick={() => onChange({ [option.first]: value, [option.list]: [value] })}>
+              {option.one === "shape" && <NailShapeIcon shape={value} className="nail" />}
+              {shortName(value)}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
+const NailOptions = ({ form, onChange }) => {
+  const [mode, setMode] = useState(() => (isReadyMade(form) ? "ready" : "choose"));
+  const choices = useRef(null); // what customers could pick before "Ready-made" was tapped
+
+  const switchTo = (next) => {
+    if (next === mode) return;
+    setMode(next);
+    if (next === "choose") {
+      onChange(choices.current || Object.fromEntries(NAIL_OPTIONS.map(({ list, values }) => [list, values])));
+      return;
+    }
+    choices.current = Object.fromEntries(NAIL_OPTIONS.map(({ list }) => [list, form[list]]));
+    onChange(Object.fromEntries(NAIL_OPTIONS.flatMap(({ list, first }) => {
+      const value = form[first] === "Custom" ? "M" : form[first];
+      return [[first, value], [list, [value]]];
+    })));
+  };
+
+  return (
+    <section id="edit-options">
+      <h2>Shapes and sizes</h2>
+      <Segments label="How this set is sold" value={mode} options={[["choose", "Customer picks"], ["ready", "Ready-made set"]]} onChange={switchTo} />
+      <p className="quiet">
+        {mode === "ready"
+          ? "For a set you've already made. Tap its shape, length and size. Customers see only these and can't change them."
+          : "For sets you make to order. Tap to turn an option on or off. The default is already picked when a customer opens this set."}
+      </p>
+      {NAIL_OPTIONS.map((option) => {
+        const Tiles = mode === "ready" ? FixedTiles : OptionTiles;
+        return <Tiles key={option.list} option={option} form={form} onChange={onChange} />;
+      })}
+    </section>
+  );
+};
+
 const QUIZ_GROUPS = [["Look", "looks", LOOKS], ["Colours", "colors", COLORS], ["Good for", "occasions", OCCASIONS]];
 
 // Which quiz answers lead to this set. Follows the name, collection and description until the admin changes something.
@@ -246,6 +303,7 @@ const CustomerPreview = ({ kind, form, onClose }) => (
       )}
     </p>
     <p>{form.longDescription || form.shortDescription || "Your description will appear here."}</p>
+    {kind === "nails" && isReadyMade(form) && <p><b>Ready-made set.</b> Customers can't change these:</p>}
     {kind === "nails" ? (
       NAIL_OPTIONS.map((option) => (
         <div key={option.list} className="preview-options">
@@ -439,15 +497,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
               </div>
             </section>
 
-            {isNails && (
-              <section id="edit-options">
-                <h2>Shapes and sizes</h2>
-                <p className="quiet">Tap to turn an option on or off. The default is already picked when a customer opens this set.</p>
-                {NAIL_OPTIONS.map((option) => (
-                  <OptionTiles key={option.list} option={option} form={form} onChange={change} />
-                ))}
-              </section>
-            )}
+            {isNails && <NailOptions form={form} onChange={change} />}
 
             <section id="edit-description">
               <h2>Description</h2>

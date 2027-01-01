@@ -42,6 +42,15 @@ const sizes = (value) => {
   return value;
 };
 
+/** What she picked, if the set still comes in it. A bag can be older than the admin's last change. */
+const pickOption = (name, picked, offered, usual) => {
+  const value = clean(picked) || usual;
+  if (value !== usual && offered?.length && !offered.includes(value)) {
+    throw invalid(`${name} no longer comes in ${value}. Remove it from your bag, then add it again.`);
+  }
+  return value;
+};
+
 const priceCart = async (body) => {
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 30) throw invalid("Add 1 to 30 lines to your bag.");
   const items = await Promise.all(body.items.map(async (line) => {
@@ -57,9 +66,9 @@ const priceCart = async (body) => {
     if (!product) throw invalid("An item in your bag is unavailable. Refresh the shop and update your bag.");
     const item = { name: product.name, price: product.price, quantity, type: jewellery ? "jewellery" : "nails" };
     if (!jewellery) {
-      item.selectedShape = clean(line.selectedShape) || product.shape;
-      item.selectedLength = clean(line.selectedLength) || product.defaultLength;
-      item.selectedSize = clean(line.selectedSize) || product.defaultSize;
+      item.selectedShape = pickOption(product.name, line.selectedShape, product.availableShapes, product.shape);
+      item.selectedLength = pickOption(product.name, line.selectedLength, product.availableLengths, product.defaultLength);
+      item.selectedSize = pickOption(product.name, line.selectedSize, product.availableSizes, product.defaultSize);
       if (item.selectedSize === "Custom") item.measurements = sizes(line.measurements);
     }
     return item;

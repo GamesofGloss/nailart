@@ -1,3 +1,4 @@
+import { isReadyMade } from "../utils/nailOptions.js";
 import React, { useState } from "react";
 import { MessageCircle, Heart, ShoppingBag, Check } from "lucide-react";
 import { Photo } from "./Photo.jsx";
@@ -53,7 +54,7 @@ export const ProductCard = ({
         >
           <Heart />
         </button>
-        <span className="product-shape">{product.shape}, {product.defaultLength?.toLowerCase()}</span>
+        <span className="product-shape">{product.shape}, {product.defaultLength?.toLowerCase()}{isReadyMade(product) && `, size\u00a0${product.defaultSize}`}</span>
       </div>
 
       <div className="product-info">

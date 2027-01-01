@@ -523,10 +523,7 @@ export function App() {
             handleCloseItem();
             setCartDrawerOpen(true);
           }}
-          onOpenSizing={() => {
-            handleCloseItem();
-            setSizingModalOpen(true);
-          }}
+          onOpenSizing={() => setSizingModalOpen(true)} // opens on top, so closing it brings her back to the set
           onOpenCustomOrder={() => {
             handleCloseItem();
             setCustomOrderModalOpen(true);

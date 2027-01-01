@@ -529,3 +529,18 @@
   .ten li p { grid-column: 1; margin: -26px 0 0 62px; text-align: left; visibility: visible; opacity: 1; }
   .ten-note { grid-column: 1; margin: 0; text-align: left; }
 }
+
+/* Nail sets with a shape, length or size the customer can't change */
+.fixed-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 24px; padding: 16px; border: 1px solid #f3cfdc; border-radius: 18px; background: #fff; }
+.fixed-options p { color: #5a5255; font-size: 0.95rem; }
+.fixed-options p b { display: block; color: var(--wine); font: 600 1.15rem/1.4 var(--font-serif); }
+.fixed-options dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.fixed-options dl > div { padding: 10px 4px; border-radius: 14px; background: #fdeef4; text-align: center; }
+.fixed-options dt { font-size: 0.8rem; color: #6d5760; }
+.fixed-options dd { font-weight: 700; color: var(--wine); }
+.fixed-options button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: -6px 0; font-size: 0.95rem; font-weight: 700; color: var(--wine); text-decoration: underline; }
+.fixed-options button svg { width: 18px; height: 18px; }
+@media (max-width: 374px) {
+  .fixed-options dl { grid-auto-flow: row; }
+  .fixed-options dl > div { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+}

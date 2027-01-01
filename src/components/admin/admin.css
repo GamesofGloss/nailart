@@ -391,6 +391,9 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 14px; background: var(--pink); }
 .adm .setting small { display: block; }
 .adm .options-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+.adm .editor-fields .segments { margin: 0; }
+.adm .tile.is-on.is-fixed { background: #fbd9e5; color: var(--wine); box-shadow: 0 0 0 1.5px var(--wine); }
+.adm .tile.is-fixed > button:first-child { font-weight: 800; }
 .adm .options .error { margin-top: 8px; }
 .adm .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .adm .tiles.availableLengths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
