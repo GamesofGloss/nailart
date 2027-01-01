@@ -70,6 +70,12 @@ const ProductSchema = new mongoose.Schema(
       type: [String],
       default: ["XS", "S", "M", "L", "Custom"]
     },
+    // The exact sets that are already made. Empty means made to order; missing means saved before this existed.
+    readySets: {
+      type: [new mongoose.Schema({ shape: String, length: String, size: String }, { _id: false })],
+      default: undefined,
+      validate: [(sets) => sets.length <= 100 && sets.every(({ shape, length, size }) => shape && length && size), "Choose a shape, length and size for each ready-made set"]
+    },
     colors: {
       type: [String],
       default: ["Blush pink and baby pink"]

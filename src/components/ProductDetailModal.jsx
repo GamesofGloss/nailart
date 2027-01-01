@@ -6,10 +6,11 @@ import {
   ShoppingBag,
   Ruler,
   Package,
-  ChevronRight
+  ChevronRight,
+  Zap
 } from "lucide-react";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
-import { isReadyMade } from "../utils/nailOptions.js";
+import { closestSet, readySets } from "../../server/utils/readyMade.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
 import { ProductReviews } from "./ProductReviews.jsx";
 import { Photo } from "./Photo.jsx";
@@ -45,6 +46,7 @@ export const ProductDetailModal = ({
     product?.defaultSize || displayedSizes[0] || "M"
   );
   const [activeTab, setActiveTab] = useState("application"); // 'application' | 'details' | 'removal'
+  const [changed, setChanged] = useState(""); // what moved by itself after her last tap
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   if (!product) return null;
@@ -56,6 +58,25 @@ export const ProductDetailModal = ({
   ];
   const fixed = options.filter((option) => option.isFixed);
   const stepOf = (id) => options.filter((option) => !option.isFixed).findIndex((option) => option.id === id) + 1;
+
+  // Ready-made sets: only mixes that exist can be picked. Shape decides the lengths, and both decide the sizes.
+  const made = readySets(product);
+  const isReady = made.length > 0;
+  const canPick = (wanted) => !isReady || made.some((set) => Object.entries(wanted).every(([part, value]) => set[part] === value));
+  const pick = (part, value) => {
+    const now = { shape: selectedShape, length: selectedLength, size: selectedSize };
+    const wanted = { ...now, [part]: value };
+    // A new shape keeps her size before her length; a new length never changes the shape
+    const order = { shape: ["shape", "size", "length"], length: ["length", "shape", "size"], size: ["size", "shape", "length"] }[part];
+    const next = isReady ? closestSet(made, Object.fromEntries(order.map((key) => [key, wanted[key]]))) : wanted;
+    const moved = ["length", "size"].filter((key) => key !== part && next[key] !== now[key]);
+    setChanged(moved.map((key) => `${key} is now ${next[key]}`).join(" and "));
+    setSelectedShape(next.shape);
+    setSelectedLength(next.length);
+    setSelectedSize(next.size);
+  };
+  const hasGaps = displayedLengths.some((length) => !canPick({ shape: selectedShape, length })) ||
+    displayedSizes.some((size) => !canPick({ shape: selectedShape, length: selectedLength, size }));
 
   const images = product.gallery || [product.image];
 
@@ -175,17 +196,19 @@ export const ProductDetailModal = ({
                 </p>
 
                 {/* What this set comes in, when there's nothing to pick */}
-                {fixed.length > 0 && (
+                {(isReady || fixed.length > 0) && (
                   <div className="fixed-options">
-                    {isReadyMade(product) && <p><b>Ready-made set</b>Already made, so it comes exactly like this.</p>}
-                    <dl>
+                    {isReady && (
+                      <p><b className="ready-tag"><Zap />Ready-made</b>{fixed.length === options.length ? "Already made, so it comes exactly like this." : "Already made. Pick from the ones we have."}</p>
+                    )}
+                    {fixed.length > 0 && <dl>
                       {fixed.map(({ id, label, value }) => (
                         <div key={id}>
                           <dt>{label}</dt>
                           <dd>{value.split(" / ")[0]}</dd>
                         </div>
                       ))}
-                    </dl>
+                    </dl>}
                     {displayedSizes.length === 1 && (
                       <button type="button" onClick={onOpenSizing}><Ruler />Check if size {selectedSize} fits you</button>
                     )}
@@ -200,11 +223,11 @@ export const ProductDetailModal = ({
                         {stepOf("shape")}. Select Shape: <span className="text-[#64263C] font-serif">{selectedShape}</span>
                       </label>
                     </div>
-                    <div className="grid grid-cols-5 gap-2">
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                       {displayedShapes.map((s) => (
                         <button
                           key={s.id}
-                          onClick={() => setSelectedShape(s.id)}
+                          onClick={() => pick("shape", s.id)}
                           className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center ${selectedShape === s.id
                             ? "border-[#64263C] bg-white ring-2 ring-pink-300 font-bold"
                             : "border-pink-200 bg-white/60 hover:bg-white text-[#5A5255]"
@@ -228,12 +251,13 @@ export const ProductDetailModal = ({
                     <label className="text-xs font-bold text-[#242124] uppercase tracking-wider block mb-2">
                       {stepOf("length")}. Select Length: <span className="text-[#64263C] font-serif">{selectedLength}</span>
                     </label>
-                    <div className="grid grid-cols-4 gap-2">
+                    <div className="grid grid-cols-2 min-[375px]:grid-cols-4 gap-2">
                       {displayedLengths.map((len) => (
                         <button
                           key={len}
-                          onClick={() => setSelectedLength(len)}
-                          className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all ${selectedLength === len
+                          disabled={!canPick({ shape: selectedShape, length: len })}
+                          onClick={() => pick("length", len)}
+                          className={`nail-option py-2 px-1 rounded-xl border text-xs font-semibold transition-all ${selectedLength === len
                             ? "border-[#64263C] bg-[#64263C] text-white shadow-sm"
                             : "border-pink-200 bg-white hover:bg-pink-50 text-[#5A5255]"
                             }`}
@@ -264,8 +288,9 @@ export const ProductDetailModal = ({
                       {displayedSizes.map((sz) => (
                         <button
                           key={sz}
-                          onClick={() => setSelectedSize(sz)}
-                          className={`py-2 rounded-xl border text-xs font-bold transition-all ${selectedSize === sz
+                          disabled={!canPick({ shape: selectedShape, length: selectedLength, size: sz })}
+                          onClick={() => pick("size", sz)}
+                          className={`nail-option py-2 rounded-xl border text-xs font-bold transition-all ${selectedSize === sz
                             ? "border-[#64263C] bg-[#64263C] text-white shadow-sm"
                             : "border-pink-200 bg-white hover:bg-pink-50 text-[#5A5255]"
                             }`}
@@ -281,6 +306,9 @@ export const ProductDetailModal = ({
                     )}
                   </div>
                 )}
+
+                <p className="option-changed" aria-live="polite">{changed && `We don't have that one in your earlier choice, so the ${changed}.`}</p>
+                {hasGaps && <p className="option-gaps">Crossed-out ones aren't made in the shape or length you picked.</p>}
 
                 {/* CTAs: WhatsApp Order & Add to Bag */}
                 <div className="space-y-3 mb-6">

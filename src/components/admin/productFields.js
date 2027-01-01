@@ -30,6 +30,7 @@ export const NEW_PRODUCT = {
     availableLengths: ["Short", "Medium", "Long", "Extra Long"],
     defaultSize: "M",
     availableSizes: ["XS", "S", "M", "L", "Custom"],
+    readySets: [],
     shortDescription: "",
     longDescription: "",
     image: "",

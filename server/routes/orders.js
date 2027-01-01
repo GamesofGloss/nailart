@@ -7,6 +7,7 @@ import MaterialPayment from "../models/MaterialPayment.js";
 import Product from "../models/Product.js";
 import JewelleryProduct from "../models/JewelleryProduct.js";
 import SpinWheelLead from "../models/SpinWheelLead.js";
+import { isSameSet, readySets } from "../utils/readyMade.js";
 import { discountOf } from "../utils/wheel.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { orderPreviewLimiter } from "../middleware/limits.js";
@@ -69,6 +70,11 @@ const priceCart = async (body) => {
       item.selectedShape = pickOption(product.name, line.selectedShape, product.availableShapes, product.shape);
       item.selectedLength = pickOption(product.name, line.selectedLength, product.availableLengths, product.defaultLength);
       item.selectedSize = pickOption(product.name, line.selectedSize, product.availableSizes, product.defaultSize);
+      const made = readySets(product);
+      const { selectedShape: shape, selectedLength: length, selectedSize: size } = item;
+      if (made.length && !made.some((set) => isSameSet(set, { shape, length, size }))) {
+        throw invalid(`${product.name} isn't available in ${shape}, ${length}, size ${size}. Remove it from your bag, then add it again.`);
+      }
       if (item.selectedSize === "Custom") item.measurements = sizes(line.measurements);
     }
     return item;

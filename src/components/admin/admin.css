@@ -392,8 +392,14 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .setting small { display: block; }
 .adm .options-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
 .adm .editor-fields .segments { margin: 0; }
-.adm .tile.is-on.is-fixed { background: #fbd9e5; color: var(--wine); box-shadow: 0 0 0 1.5px var(--wine); }
-.adm .tile.is-fixed > button:first-child { font-weight: 800; }
+.adm .sets { padding-top: 18px; border-top: 1px solid var(--line); }
+.adm .sets li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.adm .sets li > b { font-size: 16px; }
+.adm .sets li > span { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm .sets button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 60px; min-height: 44px; padding: 0 10px; border: 1.5px dashed #cdbac1; border-radius: 14px; font-size: 15px; font-weight: 600; color: var(--mute); text-decoration: line-through; }
+.adm .sets [aria-pressed="true"] { border: 1.5px solid var(--wine); background: #fbd9e5; color: var(--wine); text-decoration: none; }
+.adm .sets svg { width: 15px; height: 15px; }
+.adm .product-grid small > .pill { display: table; margin-bottom: 4px; }
 .adm .options .error { margin-top: 8px; }
 .adm .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .adm .tiles.availableLengths { grid-template-columns: repeat(2, minmax(0, 1fr)); }

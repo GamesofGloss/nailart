@@ -108,7 +108,12 @@
 .love[aria-pressed="true"] { color: #d12f62; }
 .love[aria-pressed="true"] svg { fill: currentColor; animation: heart 0.45s; }
 @keyframes heart { 40% { scale: 1.45; } 70% { scale: 0.9; } }
-.product-shape { position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 99px; background: rgb(255 255 255 / 0.9); color: var(--wine); font-size: 0.75rem; font-weight: 600; }
+.product-tags { position: absolute; left: 10px; right: 10px; bottom: 10px; display: grid; justify-items: start; gap: 5px; }
+.ready-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 7px; border-radius: 99px; background: linear-gradient(120deg, #f6e5c3, #dfbd80); color: #4e1c2e; font-size: 0.75rem; font-weight: 700; line-height: 1.25; }
+.vibe-best .ready-tag { align-self: start; margin-bottom: 8px; }
+.vibe-more .ready-tag { margin: 9px 12px 0; }
+.ready-tag svg { width: 13px; height: 13px; fill: currentColor; }
+.product-shape { padding: 4px 10px; border-radius: 99px; background: rgb(255 255 255 / 0.9); color: var(--wine); font-size: 0.75rem; font-weight: 600; }
 .product-info { display: flex; flex-direction: column; flex: 1; padding: 13px 12px 8px; }
 .product-kind { font-size: 0.78rem; font-weight: 600; color: var(--gold-ink); }
 .product-info h3 { margin-top: 2px; font: 700 1.1rem/1.2 var(--font-serif); color: var(--wine); }
@@ -530,10 +535,14 @@
   .ten-note { grid-column: 1; margin: 0; text-align: left; }
 }
 
+.nail-option:disabled { border-style: dashed; background: #f6f1f3; color: #85737a; text-decoration: line-through; cursor: not-allowed; }
+.option-changed:not(:empty) { margin: -8px 0 20px; padding: 10px 14px; border-radius: 12px; background: #fff3d6; color: #5b3517; font-size: 0.95rem; font-weight: 600; }
+.option-gaps { margin: -8px 0 20px; font-size: 0.85rem; color: #6d5760; }
+
 /* Nail sets with a shape, length or size the customer can't change */
 .fixed-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 24px; padding: 16px; border: 1px solid #f3cfdc; border-radius: 18px; background: #fff; }
 .fixed-options p { color: #5a5255; font-size: 0.95rem; }
-.fixed-options p b { display: block; color: var(--wine); font: 600 1.15rem/1.4 var(--font-serif); }
+.fixed-options p b { display: flex; width: fit-content; margin-bottom: 8px; font-size: 0.85rem; }
 .fixed-options dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .fixed-options dl > div { padding: 10px 4px; border-radius: 14px; background: #fdeef4; text-align: center; }
 .fixed-options dt { font-size: 0.8rem; color: #6d5760; }

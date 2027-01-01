@@ -1,6 +1,6 @@
-import { isReadyMade } from "../utils/nailOptions.js";
+import { isReadyMade } from "../../server/utils/readyMade.js";
 import React, { useState } from "react";
-import { MessageCircle, Heart, ShoppingBag, Check } from "lucide-react";
+import { MessageCircle, Heart, ShoppingBag, Check, Zap } from "lucide-react";
 import { Photo } from "./Photo.jsx";
 import { PageLink } from "./PageLink.jsx";
 import { itemPath } from "../utils/pages.js";
@@ -35,6 +35,13 @@ export const ProductCard = ({
   };
 
   const discount = product.originalPrice > product.price ? Math.round((1 - product.price / product.originalPrice) * 100) : 0;
+  const isReady = isReadyMade(product);
+  const { availableShapes: shapes, availableSizes: sizes } = product;
+  const comesIn = [
+    isReady && shapes.length > 1 ? `${shapes.length} shapes` : product.shape,
+    !(isReady && product.availableLengths.length > 1) && product.defaultLength?.toLowerCase(),
+    isReady && (sizes.length > 1 ? `${sizes.length}\u00a0sizes` : `size\u00a0${product.defaultSize}`)
+  ].filter(Boolean).join(", ");
   const openDetails = () => onQuickView?.(product);
 
   return (
@@ -54,7 +61,10 @@ export const ProductCard = ({
         >
           <Heart />
         </button>
-        <span className="product-shape">{product.shape}, {product.defaultLength?.toLowerCase()}{isReadyMade(product) && `, size\u00a0${product.defaultSize}`}</span>
+        <div className="product-tags">
+          {isReady && <span className="ready-tag"><Zap />Ready-made</span>}
+          <span className="product-shape">{comesIn}</span>
+        </div>
       </div>
 
       <div className="product-info">

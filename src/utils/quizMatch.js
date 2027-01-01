@@ -1,3 +1,4 @@
+import { closestSet, readySets } from "../../server/utils/readyMade.js";
 // Matches quiz answers to whatever is in the shop right now.
 // Every set gets tags for look, colours, occasion and how much art it has. They are read from its collection,
 // name and description, so a new set works in the quiz straight away. Tags the admin picks (quizTags) win.
@@ -138,8 +139,13 @@ const scoreSet = (product, answers) => {
     }[answers.occasion]);
   }
   if (answers.budget) add(14, Math.max(0, 1 - Math.max(0, product.price - answers.budget) / (answers.budget * 0.4)), "Inside your budget");
-  if (answers.shape) add(5, product.availableShapes?.length && !product.availableShapes.includes(answers.shape) ? 0 : 1, `Comes in ${answers.shape.split(" / ")[0].toLowerCase()}`);
-  if (answers.length) add(5, product.availableLengths?.length && !product.availableLengths.includes(answers.length) ? 0 : 1, `Comes in ${answers.length.toLowerCase()}`);
+  // A ready-made set only counts for what she'd get: the closest one we have to her shape and length
+  const made = readySets(product);
+  const set = made.length ? closestSet(made, { shape: answers.shape, length: answers.length }) : null;
+  const shapes = set ? [set.shape] : product.availableShapes;
+  const lengths = set ? [set.length] : product.availableLengths;
+  if (answers.shape) add(5, shapes?.length && !shapes.includes(answers.shape) ? 0 : 1, `Comes in ${answers.shape.split(" / ")[0].toLowerCase()}`);
+  if (answers.length) add(5, lengths?.length && !lengths.includes(answers.length) ? 0 : 1, `Comes in ${answers.length.toLowerCase()}`);
 
   return { product, fit: possible ? earned / possible : 0.7, isOpen: !possible, reasons };
 };

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
-import { ArrowLeft, Camera, Link2, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, Check, Link2, Plus, Star, Trash2, X } from "lucide-react";
 import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, guessTags } from "../../utils/quizMatch.js";
-import { isReadyMade } from "../../utils/nailOptions.js";
+import { allSets, isSameSet, matchOptions, readySets } from "../../../server/utils/readyMade.js";
 import { NailShapeIcon } from "../NailShapeIcon.jsx";
 import {
   Photo,
@@ -34,6 +34,7 @@ const startingValues = (kind, item) => {
   return {
     ...NEW_PRODUCT[kind],
     ...item,
+    ...(kind === "nails" && { readySets: readySets(item) }),
     longDescription,
     // An automatic short line stays empty here, so it follows the description when that changes
     shortDescription: autoShort.includes(item.shortDescription) ? "" : item.shortDescription || "",
@@ -188,57 +189,87 @@ const OptionTiles = ({ option, form, onChange }) => {
   );
 };
 
-/** One tap picks the only value this set comes in */
-const FixedTiles = ({ option, form, onChange }) => (
-  <div className="options">
-    <div className="options-head"><h3>{option.one[0].toUpperCase() + option.one.slice(1)}</h3></div>
-    <div className={`tiles ${option.list}`} role="group" aria-label={`The ${option.one} of this set`}>
-      {option.values.filter((value) => value !== "Custom").map((value) => {
-        const isOn = form[option.first] === value;
-        return (
-          <div key={value} className={`tile${isOn ? " is-on is-fixed" : ""}`}>
-            <button type="button" aria-pressed={isOn} onClick={() => onChange({ [option.first]: value, [option.list]: [value] })}>
-              {option.one === "shape" && <NailShapeIcon shape={value} className="nail" />}
-              {shortName(value)}
-            </button>
-          </div>
-        );
-      })}
+const withoutCustom = (option) => ({ ...option, values: option.values.filter((value) => value !== "Custom") });
+
+/** Every mix of what's ticked above. She turns off the ones she doesn't have. */
+const SetsInStock = ({ form, onChange }) => {
+  const [message, setMessage] = useState("");
+  const rows = form.availableShapes.flatMap((shape) => form.availableLengths.map((length) => ({ shape, length })));
+  const has = (set) => form.readySets.some((other) => isSameSet(other, set));
+
+  const toggle = (set) => {
+    const next = allSets(form).filter((other) => has(other) !== isSameSet(other, set));
+    setMessage(next.length ? "" : "Keep at least one on");
+    if (next.length) onChange({ readySets: next });
+  };
+
+  return (
+    <div className="sets">
+      <h3>Which of these do you have?</h3>
+      <p className="quiet">Tap a size to turn off any you haven't made. Customers can only order the ones with a tick.</p>
+      <ul>
+        {rows.map(({ shape, length }) => (
+          <li key={`${shape} ${length}`}>
+            <b>{shortName(shape)}, {length.toLowerCase()}</b>
+            <span>
+              {form.availableSizes.map((size) => {
+                const set = { shape, length, size };
+                return (
+                  <button key={size} type="button" aria-pressed={has(set)} aria-label={`${shortName(shape)}, ${length}, size ${size}`} onClick={() => toggle(set)}>
+                    {has(set) ? <Check /> : <X />}{size}
+                  </button>
+                );
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="error" aria-live="polite">{message}</p>
     </div>
-  </div>
-);
+  );
+};
+
+const OPTION_KEYS = [...NAIL_OPTIONS.flatMap(({ list, first }) => [list, first]), "readySets"];
 
 const NailOptions = ({ form, onChange }) => {
-  const [mode, setMode] = useState(() => (isReadyMade(form) ? "ready" : "choose"));
-  const choices = useRef(null); // what customers could pick before "Ready-made" was tapped
+  const isReady = form.readySets.length > 0;
+  const other = useRef(null); // the choices on the other side of the switch, so going back and forth loses nothing
 
   const switchTo = (next) => {
-    if (next === mode) return;
-    setMode(next);
-    if (next === "choose") {
-      onChange(choices.current || Object.fromEntries(NAIL_OPTIONS.map(({ list, values }) => [list, values])));
-      return;
+    if ((next === "ready") === isReady) return;
+    const back = other.current;
+    other.current = Object.fromEntries(OPTION_KEYS.map((key) => [key, form[key]]));
+    if (back) {
+      onChange(back);
+    } else if (isReady) {
+      onChange({ readySets: [], ...Object.fromEntries(NAIL_OPTIONS.map(({ list, values }) => [list, values])) });
+    } else {
+      const set = { shape: form.shape, length: form.defaultLength, size: form.defaultSize === "Custom" ? "M" : form.defaultSize };
+      onChange(matchOptions({ ...set, defaultLength: set.length, defaultSize: set.size, readySets: [set] }));
     }
-    choices.current = Object.fromEntries(NAIL_OPTIONS.map(({ list }) => [list, form[list]]));
-    onChange(Object.fromEntries(NAIL_OPTIONS.flatMap(({ list, first }) => {
-      const value = form[first] === "Custom" ? "M" : form[first];
-      return [[first, value], [list, [value]]];
-    })));
+  };
+
+  // A newly ticked value comes with all its mixes on; ones she turned off stay off
+  const changeReady = (values) => {
+    const next = { ...form, ...values };
+    const before = allSets(form);
+    const sets = allSets(next).filter((set) => !before.some((old) => isSameSet(old, set)) || form.readySets.some((old) => isSameSet(old, set)));
+    onChange({ ...values, readySets: sets.length ? sets : allSets(next) });
   };
 
   return (
     <section id="edit-options">
       <h2>Shapes and sizes</h2>
-      <Segments label="How this set is sold" value={mode} options={[["choose", "Customer picks"], ["ready", "Ready-made set"]]} onChange={switchTo} />
+      <Segments label="How this set is sold" value={isReady ? "ready" : "choose"} options={[["choose", "Made to order"], ["ready", "Ready-made"]]} onChange={switchTo} />
       <p className="quiet">
-        {mode === "ready"
-          ? "For a set you've already made. Tap its shape, length and size. Customers see only these and can't change them."
-          : "For sets you make to order. Tap to turn an option on or off. The default is already picked when a customer opens this set."}
+        {isReady
+          ? "For sets you've already made. Turn on every shape, length and size you have. Customers see a \"Ready-made\" tag."
+          : "For sets you make after someone orders. Tap to turn an option on or off. The default is already picked when a customer opens this set."}
       </p>
-      {NAIL_OPTIONS.map((option) => {
-        const Tiles = mode === "ready" ? FixedTiles : OptionTiles;
-        return <Tiles key={option.list} option={option} form={form} onChange={onChange} />;
-      })}
+      {NAIL_OPTIONS.map((option) => (
+        <OptionTiles key={option.list} option={isReady ? withoutCustom(option) : option} form={form} onChange={isReady ? changeReady : onChange} />
+      ))}
+      {isReady && allSets(form).length > 1 && <SetsInStock form={form} onChange={onChange} />}
     </section>
   );
 };
@@ -280,7 +311,7 @@ const QuizTags = ({ form, onChange }) => {
   );
 };
 
-const CustomerPreview = ({ kind, form, onClose }) => (
+const CustomerPreview = ({ kind, form: draft, onClose, form = matchOptions(draft) }) => (
   <Sheet label="Customer preview" onClose={onClose} className="preview">
     <SheetHead title="What customers see" onClose={onClose} />
     {form.image ? (
@@ -303,7 +334,7 @@ const CustomerPreview = ({ kind, form, onClose }) => (
       )}
     </p>
     <p>{form.longDescription || form.shortDescription || "Your description will appear here."}</p>
-    {kind === "nails" && isReadyMade(form) && <p><b>Ready-made set.</b> Customers can't change these:</p>}
+    {kind === "nails" && form.readySets.length > 0 && <p><b>Ready-made.</b> Customers can only order what you have:</p>}
     {kind === "nails" ? (
       NAIL_OPTIONS.map((option) => (
         <div key={option.list} className="preview-options">
@@ -410,7 +441,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
 
     const longDescription = form.longDescription.trim();
     const data = {
-      ...form,
+      ...matchOptions(form),
       name: form.name.trim(),
       badge: form.badge.trim(),
       price,

@@ -15,6 +15,7 @@ import {
   onlyDigits,
   rupees
 } from "./AdminUi.jsx";
+import { isReadyMade } from "../../../server/utils/readyMade.js";
 import { JEWELLERY_TYPES } from "./productFields.js";
 
 const PRICE_STEPS = [-100, -50, 50, 100];
@@ -231,7 +232,7 @@ export const AdminProducts = ({ catalog, filters, onFilters, fail, notify, onAdd
               </button>
             </div>
             <div className="card-text">
-              <small>{item.collection || item.category}</small>
+              <small>{isNails && isReadyMade(item) && <b className="pill good">Ready-made</b>}{item.collection || item.category}</small>
               <h3>{item.name}</h3>
               <button type="button" className="price" onClick={() => setPricing(item)} aria-label={`Change price, now ${rupees(item.price)}`}>
                 {rupees(item.price)}{item.originalPrice > item.price && <s>{rupees(item.originalPrice)}</s>}<Pencil />

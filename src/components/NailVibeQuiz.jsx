@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { ArrowLeft, Check, MessageCircle, RotateCcw, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, RotateCcw, ShoppingBag, Sparkles, Zap } from "lucide-react";
 import { FEATURED_COLLECTIONS } from "../data/products.js";
 import { fetchJewelleryFromDb, fetchProductsFromDb } from "../services/api.js";
 import { lightPhoto } from "../utils/lightPhoto.js";
 import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, budgetChoices, matchLabel, matchQuiz } from "../utils/quizMatch.js";
 import { createQuizResultsOrderUrl } from "../utils/whatsapp.js";
+import { closestSet, isReadyMade, readySets } from "../../server/utils/readyMade.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
 import { Photo } from "./Photo.jsx";
 
@@ -145,8 +146,12 @@ export const NailVibeQuiz = ({ products: startProducts, siteSettings, onSelectPr
     const [best, ...rest] = result.sets;
     const others = rest.filter((set, i) => set.fit >= 0.45 || i < 2).slice(0, 4);
     const [vibe, line] = VIBES[result.look];
+    const withSet = ({ shape, length, size }) => ({ shape, defaultLength: length, defaultSize: size });
     // Her shape and length, when this set comes in them
-    const inHerStyle = (product) => ({
+    const inHerStyle = (product) => (isReadyMade(product) ? {
+      ...product,
+      ...withSet(closestSet(readySets(product), { shape: answers.shape, length: answers.length, size: product.defaultSize }))
+    } : {
       ...product,
       shape: product.availableShapes?.includes(answers.shape) ? answers.shape : product.shape,
       defaultLength: product.availableLengths?.includes(answers.length) ? answers.length : product.defaultLength
@@ -178,6 +183,7 @@ export const NailVibeQuiz = ({ products: startProducts, siteSettings, onSelectPr
                 <span><Sparkles />{matchLabel(best)}</span>
               </button>
               <div>
+                {isReadyMade(best.product) && <span className="ready-tag"><Zap />Ready-made</span>}
                 <h3>{best.product.name}</h3>
                 <p className="product-price"><b>₹{best.product.price}</b>{best.product.originalPrice > best.product.price && <s>₹{best.product.originalPrice}</s>}</p>
                 {best.reasons.length > 0 && <ul>{best.reasons.slice(0, 4).map((reason) => <li key={reason}><Check />{reason}</li>)}</ul>}
@@ -206,6 +212,7 @@ export const NailVibeQuiz = ({ products: startProducts, siteSettings, onSelectPr
                       <button type="button" onClick={() => onSelectProduct(inHerStyle(product))}>
                         <Photo src={product.image} alt="" />
                         {fit >= 0.6 && !isOpen && <small>{matchLabel({ fit })}</small>}
+                        {isReadyMade(product) && <span className="ready-tag"><Zap />Ready-made</span>}
                         <b>{product.name}</b>
                       </button>
                       <p>{reasons[0] || "Something a little different"}</p>
