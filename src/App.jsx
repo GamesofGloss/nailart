@@ -31,6 +31,15 @@ import { Sparkles, X, CheckCircle, Heart } from "lucide-react";
 // The product a link leads to, sent along with the page by api/page.js
 const linkedItem = JSON.parse(document.getElementById("opened-item")?.textContent || "null");
 
+const shouldOfferSpin = () => {
+  if (window.location.hash === "#admin") return false;
+  try {
+    return localStorage.getItem("gog_user_spun") !== "true" && !sessionStorage.getItem("gog_spin_completed");
+  } catch {
+    return true; // storage can be unavailable in private browsing
+  }
+};
+
 export function App() {
   // Navigation: activeTab is 'home' | 'shop' | 'jewellery' | 'about' | 'contact' | 'admin'.
   // page and slug say which product is open, over activeTab.
@@ -60,32 +69,11 @@ export function App() {
   const [picked, setPicked] = useState(null); // { page, slug, item, isAdmin }: the last product tapped
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
-  // Spin Wheel Gate: Automatically shown to first-time visitors; returning spun visitors are not blocked
-  const [spinModalOpen, setSpinModalOpen] = useState(() => {
-    try {
-      if (typeof window !== "undefined" && window.location.hash === "#admin") {
-        return false;
-      }
-      if (localStorage.getItem("gog_user_spun") === "true") {
-        return false;
-      }
-      return !sessionStorage.getItem("gog_spin_completed");
-    } catch {
-      return true;
-    }
-  });
+  // Spin wheel: false, "offered" (it opens by itself, once a visit) or "asked" (they tapped the wheel button)
+  const [spinWheel, setSpinWheel] = useState(() => (shouldOfferSpin() ? "offered" : false));
 
   useEffect(() => {
-    try {
-      if (window.location.hash === "#admin") return;
-      if (localStorage.getItem("gog_user_spun") === "true") return;
-      const completed = sessionStorage.getItem("gog_spin_completed");
-      if (!completed) {
-        setSpinModalOpen(true);
-      }
-    } catch {
-      setSpinModalOpen(true);
-    }
+    if (shouldOfferSpin()) setSpinWheel((shown) => shown || "offered");
   }, [activeTab]);
 
   // Shop filter preselection (e.g. when clicking featured collection)
@@ -125,6 +113,14 @@ export function App() {
       localStorage.setItem("gog_cart", JSON.stringify(cart));
     } catch (err) {
       console.error("Cart save error:", err);
+    }
+    // Someone who is buying isn't offered the wheel again this visit
+    if (!cart.length) return;
+    setSpinWheel((shown) => (shown === "offered" ? false : shown));
+    try {
+      sessionStorage.setItem("gog_spin_completed", "true");
+    } catch {
+      // Storage can be unavailable in private browsing
     }
   }, [cart]);
 
@@ -351,6 +347,10 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // The wheel never opens by itself over something the customer is doing
+  const isBusy = Boolean(slug) || cart.length > 0 || cartDrawerOpen || quizModalOpen || sizingModalOpen || customOrderModalOpen;
+  const isSpinOpen = !isAdmin && (spinWheel === "asked" || (spinWheel === "offered" && !isBusy));
+
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
 
   return (
@@ -566,22 +566,22 @@ export function App() {
 
       {/* 7. Spin the Wheel Promotional Entry Popup */}
       <SpinWheelModal
-        isOpen={spinModalOpen && !isAdmin && !slug} // someone who came for one product sees that first
-        onClose={() => setSpinModalOpen(false)}
+        isOpen={isSpinOpen}
+        onClose={() => setSpinWheel(false)}
         onExploreShop={() => {
-          setSpinModalOpen(false);
+          setSpinWheel(false);
           handleTabChange("shop");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         onExploreJewellery={() => {
-          setSpinModalOpen(false);
+          setSpinWheel(false);
           handleTabChange("jewellery");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
 
       {/* 8. Floating Spin to Win Trigger Badge (Bottom-Left) */}
-      {!isAdmin && <SpinLauncherBadge onClick={() => setSpinModalOpen(true)} />}
+      {!isAdmin && <SpinLauncherBadge onClick={() => setSpinWheel("asked")} />}
       {!isAdmin && (
         <TabBar
           activeTab={activeTab}
@@ -591,7 +591,7 @@ export function App() {
             handleTabChange(tab);
             window.scrollTo({ top: 0, behavior: "instant" });
           }}
-          onSpin={() => setSpinModalOpen(true)}
+          onSpin={() => setSpinWheel("asked")}
           onOpenBag={() => setCartDrawerOpen(true)}
         />
       )}
