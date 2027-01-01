@@ -136,7 +136,7 @@ export const FilterChips = ({ label, value, options, onChange }) => (
 );
 
 /** Asks before something that can't be undone. `word` makes the person type it first. */
-export const ConfirmSheet = ({ title, text, action, word, onConfirm, onClose, children }) => {
+export const ConfirmSheet = ({ title, text, action, keep = "Cancel", word, onConfirm, onClose, children }) => {
   const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -179,7 +179,7 @@ export const ConfirmSheet = ({ title, text, action, word, onConfirm, onClose, ch
         <p className="error" aria-live="polite">{error}</p>
         {children}
         <button className="btn danger" disabled={isBusy}>{isBusy ? "Please wait…" : action}</button>
-        <button type="button" className="btn soft" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn soft" onClick={onClose}>{keep}</button>
       </form>
     </Sheet>
   );

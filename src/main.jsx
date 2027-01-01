@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './glam.css'
 import './reviews.css'
+import './orders.css'
 import App from './App.jsx'
 
 // The admin's homepage editor shows the real homepage in a frame at this address

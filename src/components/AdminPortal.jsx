@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Gem, Heart, Home, MessageCircleHeart, Package, Plus, Settings, Sparkles, Sun, Ticket } from "lucide-react";
+import { ChartNoAxesCombined, ClipboardList, Gem, Heart, Home, MessageCircleHeart, Package, Plus, Settings, Sparkles, Sun, Ticket } from "lucide-react";
+import "./admin/admin.css"; // first, so each tab's own styles can build on it
 import { adminLogin, adminLogout, clearAdminSession, isAuthenticated } from "../services/api.js";
 import { AdminAbout } from "./admin/AdminAbout.jsx";
 import { AdminHomepage } from "./admin/AdminHomepage.jsx";
+import { AdminOrders } from "./admin/AdminOrders.jsx";
+import { AdminSales } from "./admin/AdminSales.jsx";
 import { AdminProducts } from "./admin/AdminProducts.jsx";
 import { AdminReviews } from "./admin/AdminReviews.jsx";
 import { AdminSettings } from "./admin/AdminSettings.jsx";
@@ -11,11 +14,12 @@ import { AdminToday } from "./admin/AdminToday.jsx";
 import { ProductEditor } from "./admin/ProductEditor.jsx";
 import { Sheet, SheetHead, itemId } from "./admin/AdminUi.jsx";
 import { useCatalog } from "./admin/useCatalog.js";
-import "./admin/admin.css";
 
 const TABS = [
   ["today", "Today", Sun],
   ["products", "Products", Package],
+  ["orders", "Orders", ClipboardList],
+  ["sales", "Sales", ChartNoAxesCombined],
   ["spins", "Spins", Ticket],
   ["homepage", "Homepage", Home]
 ];
@@ -65,7 +69,7 @@ const SignIn = ({ message, onSignedIn, onBack }) => {
 
 const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJewelleryItem, onOpenShop, onOpenJewellery, onOpenHome, onOpenAbout, onSignedOut }) => {
   const catalog = useCatalog();
-  const [tab, setTab] = useState("today");
+  const [tab, setTab] = useState("orders");
   const [filters, setFilters] = useState(NO_FILTERS);
   const [spinSort, setSpinSort] = useState("newest");
   const [editor, setEditor] = useState(null); // { kind, item }
@@ -127,7 +131,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
         </button>
         {TABS.map(([id, label, Icon]) => (
           <button key={id} type="button" className={`tab-${id}`} aria-current={tab === id || (id === "homepage" && tab === "about" && window.innerWidth < 960) ? "page" : undefined} onClick={() => goTo(id)}>
-            <Icon /><span>{label}</span>
+            <Icon /><span>{id === "homepage" ? <>Home<span className="wide-text">page</span></> : label}</span>
           </button>
         ))}
         <button type="button" className="only-wide" aria-current={tab === "about" ? "page" : undefined} onClick={() => setTab("about")}><Heart /><span>About us</span></button>
@@ -175,6 +179,8 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             onView={(kind, item) => (kind === "nails" ? onViewProduct(item) : onViewJewelleryItem(item))}
           />
         )}
+        {tab === "orders" && <AdminOrders items={catalog.items} fail={fail} notify={notify} />}
+        {tab === "sales" && <AdminSales items={catalog.items} fail={fail} />}
         {tab === "spins" && <AdminSpins initialSort={spinSort} fail={fail} notify={notify} />}
         {tab === "reviews" && <AdminReviews fail={fail} notify={notify} onEditHomepage={() => goTo("homepage")} />}
         {tab === "homepage" && (

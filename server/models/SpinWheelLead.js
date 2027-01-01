@@ -49,6 +49,7 @@ const SpinWheelLeadSchema = new mongoose.Schema(
     },
     couponExpiresAt: Date,
     couponRedeemedAt: Date,
+    couponOrder: mongoose.Schema.Types.ObjectId,
     consent: {
       type: Boolean,
       default: true

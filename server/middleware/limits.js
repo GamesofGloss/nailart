@@ -34,3 +34,9 @@ export const reviewLimiter = limiter({
   limit: 20,
   message: { success: false, message: "Lots of reviews are coming from your network. Please try again in an hour." }
 });
+
+export const orderPreviewLimiter = limiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 100,
+  message: { success: false, message: "Too many requests. Try again later." }
+});

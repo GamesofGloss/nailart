@@ -307,7 +307,7 @@ router.patch("/:id/redeem", requireAdmin, async (req, res) => {
     // Conditions live in the query so two admins can't both redeem the same code
     const lead = undo
       ? await SpinWheelLead.findOneAndUpdate(
-          { _id: id, couponRedeemedAt: { $exists: true } },
+          { _id: id, couponOrder: { $exists: false }, couponRedeemedAt: { $exists: true } },
           { $unset: { couponRedeemedAt: 1 } },
           { returnDocument: "after" }
         )
@@ -342,7 +342,7 @@ router.patch("/:id/redeem", requireAdmin, async (req, res) => {
 router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = await SpinWheelLead.findByIdAndDelete(id);
+    const deleted = await SpinWheelLead.findOneAndDelete({ _id: id, couponOrder: { $exists: false } });
     if (!deleted) {
       return res.status(404).json({
         success: false,

@@ -1,0 +1,14 @@
+.order-handoff, .order-sizes, .order-widths { display: grid; gap: .6rem; }
+.order-handoff { font-size: .85rem; color: #64263c; }
+.order-handoff label { display: grid; gap: .25rem; text-align: left; }
+.order-handoff input:not([type="checkbox"]) {
+  width: 100%; min-width: 0; border: 1px solid #e8c4d0; border-radius: .5rem; padding: .45rem .55rem; background: white; color: #462232;
+}
+.order-action { width: 100%; padding: .75rem; text-align: center; }
+.order-link { color: #792840; text-decoration: underline; text-underline-offset: .18em; font-weight: 650; text-align: left; }
+.order-inline { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.order-handoff .order-check { display: flex; align-items: center; }
+.order-widths fieldset { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; }
+.order-widths label { font-size: .7rem; }
+.order-widths input { appearance: textfield; }
+.order-handoff [role="alert"] { color: #a22136; }

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   X,
-  Star,
   Check,
   MessageCircle,
   ShoppingBag,
@@ -9,7 +8,6 @@ import {
   Package,
   ChevronRight
 } from "lucide-react";
-import { createProductOrderUrl } from "../utils/whatsapp.js";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
 import { ProductReviews } from "./ProductReviews.jsx";
@@ -52,7 +50,7 @@ export const ProductDetailModal = ({
 
   const images = product.gallery || [product.image];
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (openBag = false) => {
     if (!onAddToCart) return;
     onAddToCart({
       ...product,
@@ -62,17 +60,10 @@ export const ProductDetailModal = ({
       selectedLength,
       selectedSize,
       quantity: 1
-    });
+    }, openBag);
     setAddedAnimation(true);
     setTimeout(() => setAddedAnimation(false), 2200);
   };
-
-  const whatsAppUrl = createProductOrderUrl({
-    product,
-    selectedShape,
-    selectedLength,
-    selectedSize
-  });
 
   const discountAmount =
     product.originalPrice && product.originalPrice > product.price
@@ -253,22 +244,21 @@ export const ProductDetailModal = ({
                   </div>
                   {selectedSize === "Custom" && (
                     <p className="text-[11px] text-[#5A5255] mt-1.5 italic">
-                      ✨ You can share your custom thumb-to-pinky millimeter measurements when WhatsApp opens!
+                      ✨ Enter or reuse your thumb-to-pinky widths at checkout.
                     </p>
                   )}
                 </div>
 
                 {/* CTAs: WhatsApp Order & Add to Bag */}
                 <div className="space-y-3 mb-6">
-                  <a
-                    href={whatsAppUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => handleAddToCart(true)}
                     className="btn-whatsapp w-full py-3.5 text-sm font-bold shadow-md flex items-center justify-center gap-2"
                   >
                     <MessageCircle className="w-5 h-5" />
-                    <span>Order on WhatsApp Now</span>
-                  </a>
+                    <span>Continue to WhatsApp checkout</span>
+                  </button>
 
                   <button
                     type="button"

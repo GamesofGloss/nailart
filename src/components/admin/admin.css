@@ -101,6 +101,14 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .switch[aria-checked="true"] i { background: var(--ok); }
 .adm .switch[aria-checked="true"] i::after { transform: translateX(22px); }
 
+/* A product photo, or a coloured icon for the kind of sale */
+.adm .sale-thumb { display: grid; place-items: center; width: 54px; height: 54px; overflow: hidden; border-radius: 17px; background: linear-gradient(150deg, #b85583, #7a2850); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 14px -9px #7a2850; color: #fff; flex: none; }
+.adm .sale-thumb[data-type="custom"] { background: linear-gradient(150deg, #f3a5bf, #d15f88); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 14px -9px #d15f88; }
+.adm .sale-thumb[data-type="jewellery"] { background: linear-gradient(150deg, #e2b76c, #a8731f); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 14px -9px #a8731f; }
+.adm .sale-thumb[data-type="cost"] { background: linear-gradient(150deg, #b9a9af, #85737a); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.adm .sale-thumb svg { width: 48%; height: 48%; }
+.adm .sale-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
 /* ---------- Form fields ---------- */
 .adm label, .adm .field-label { display: block; font-size: 15px; font-weight: 600; }
 .adm :is(label, .with-button) > :is(input:not([type="checkbox"], [type="file"]), textarea, select) {
@@ -232,9 +240,9 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 
 /* ---------- Today ---------- */
 .adm .hero { position: relative; isolation: isolate; overflow: hidden; padding: 24px var(--gap) 58px; border-radius: 0 0 30px 30px; background: var(--deep); color: #fff; }
-.adm .hero-photo { position: absolute; inset: 0; z-index: -1; }
-.adm .hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 30%; }
-.adm .hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, rgb(70 23 40 / 0.95) 30%, rgb(100 38 60 / 0.15)), linear-gradient(0deg, rgb(70 23 40 / 0.8), transparent 65%); }
+.adm .hero-photo { position: absolute; inset: 0; z-index: -1; height: auto; overflow: visible; } /* the shop's own hero shares this name, so undo its height, fade and shine */
+.adm .hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 30%; mask-image: none; -webkit-mask-image: none; }
+.adm .hero-photo::after { content: ""; position: absolute; inset: 0; translate: none; animation: none; background: linear-gradient(105deg, rgb(70 23 40 / 0.95) 30%, rgb(100 38 60 / 0.15)), linear-gradient(0deg, rgb(70 23 40 / 0.8), transparent 65%); }
 .adm .hero-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
 .adm .hero h1 { font-size: 34px; color: #fff; }
 .adm .hero-top p { color: #f8dbe5; }

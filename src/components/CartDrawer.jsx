@@ -1,6 +1,6 @@
 import React from "react";
-import { X, Trash2, Plus, Minus, MessageCircle, ShoppingBag, ArrowRight, Sparkles } from "lucide-react";
-import { createCartCheckoutUrl } from "../utils/whatsapp.js";
+import { X, Trash2, Plus, Minus, ShoppingBag, Sparkles } from "lucide-react";
+import { CartCheckout } from "./OrderCheckout.jsx";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 import { Photo } from "./Photo.jsx";
 
@@ -21,7 +21,6 @@ export const CartDrawer = ({
   const progressPercent = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
   const amountNeeded = freeShippingThreshold - subtotal;
 
-  const whatsAppCheckoutUrl = createCartCheckoutUrl(cartItems, subtotal);
 
   return (
     <div
@@ -85,7 +84,7 @@ export const CartDrawer = ({
               <button
                 onClick={() => {
                   onClose();
-                  onExploreShop && onExploreShop();
+                  onExploreShop?.();
                 }}
                 className="btn-primary text-xs py-2.5 px-6"
               >
@@ -154,7 +153,7 @@ export const CartDrawer = ({
 
         {/* Footer Checkout */}
         {cartItems.length > 0 && (
-          <div className="p-5 border-t border-pink-200 bg-white/90 space-y-3">
+          <div className="p-5 border-t border-pink-200 bg-white/90 space-y-3 max-h-[56%] overflow-y-auto shrink-0">
             <div className="flex items-center justify-between text-sm">
               <span className="text-[#5A5255]">Subtotal</span>
               <span className="font-bold text-lg text-[#64263C]">₹{subtotal}</span>
@@ -165,15 +164,7 @@ export const CartDrawer = ({
               <span className="font-bold text-emerald-700">FREE</span>
             </div>
 
-            <a
-              href={whatsAppCheckoutUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-whatsapp w-full py-3.5 text-sm font-bold shadow-md flex items-center justify-center gap-2"
-            >
-              <MessageCircle className="w-5 h-5" />
-              <span>Checkout Order on WhatsApp (₹{subtotal})</span>
-            </a>
+            <CartCheckout cartItems={cartItems} />
 
             <div className="flex items-center justify-between pt-1">
               <button

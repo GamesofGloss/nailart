@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { MessageCircle, Heart, ShoppingBag, Check } from "lucide-react";
-import { createProductOrderUrl } from "../utils/whatsapp.js";
 import { Photo } from "./Photo.jsx";
 import { PageLink } from "./PageLink.jsx";
 import { itemPath } from "../utils/pages.js";
@@ -18,14 +17,7 @@ export const ProductCard = ({
   const defaultLength = product.defaultLength || product.availableLengths?.[0] || "Medium";
   const defaultSize = product.defaultSize || "M";
 
-  const directWhatsAppUrl = createProductOrderUrl({
-    product,
-    selectedShape: defaultShape,
-    selectedLength: defaultLength,
-    selectedSize: defaultSize
-  });
-
-  const handleQuickAdd = (e) => {
+  const handleQuickAdd = (e, openBag = false) => {
     e.stopPropagation();
     if (!onAddToCart) return;
     onAddToCart({
@@ -36,7 +28,7 @@ export const ProductCard = ({
       selectedLength: defaultLength,
       selectedSize: defaultSize,
       quantity: 1
-    });
+    }, openBag);
     setAddedAnimation(true);
     setTimeout(() => setAddedAnimation(false), 1800);
   };
@@ -80,9 +72,10 @@ export const ProductCard = ({
               {addedAnimation ? <><Check />Added</> : <><ShoppingBag />Add to bag</>}
             </button>
           )}
-          <a href={directWhatsAppUrl} target="_blank" rel="noopener noreferrer" className="wa-btn" aria-label={`Order ${product.name} on WhatsApp`}>
+          <button type="button" className="wa-btn" aria-label={`Start WhatsApp checkout for ${product.name}`}
+            onClick={(event) => onAddToCart ? handleQuickAdd(event, true) : openDetails()}>
             <MessageCircle />
-          </a>
+          </button>
         </div>
         <button type="button" className="product-more" onClick={openDetails}>View details</button>
       </div>

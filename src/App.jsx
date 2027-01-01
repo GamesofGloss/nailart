@@ -262,7 +262,7 @@ export function App() {
   }, [cartDrawerOpen]);
 
   // Cart Handlers
-  const handleAddToCart = (productWithCustomizations) => {
+  const handleAddToCart = (productWithCustomizations, openBag = false) => {
     if (!productWithCustomizations) return;
 
     const itemId =
@@ -303,6 +303,7 @@ export function App() {
       return [...prev, normalizedItem];
     });
 
+    if (openBag === true) setCartDrawerOpen(true);
     sparkle();
     showToast(`Added ${normalizedItem.name} to your Shopping Bag! 🛍️`);
   };

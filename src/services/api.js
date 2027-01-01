@@ -672,3 +672,31 @@ export const updateReviewAdmin = async (id, changes) =>
 
 export const deleteReviewAdmin = async (id) =>
   readReply(await fetch(`${API_BASE}/api/admin/reviews/${id}`, { method: "DELETE", headers: getAuthHeaders() }), "Couldn't delete that. Please try again.");
+
+const orderRequest = async (path, { method = "GET", body, admin = false } = {}) => {
+  const multipart = body instanceof FormData;
+  return readReply(await fetch(`${API_BASE}/api/orders${path}`, {
+    method,
+    headers: { ...(admin ? getAuthHeaders() : {}), ...(body && !multipart ? { "Content-Type": "application/json" } : {}) },
+    body: multipart ? body : body && JSON.stringify(body)
+  }), "Couldn't reach the order service. Try again.");
+};
+
+export const previewOrder = (body) => orderRequest("/preview", { method: "POST", body });
+export const createAdminOrder = (body) => orderRequest("/admin", { method: "POST", admin: true, body });
+export const fetchMonthlySales = (month) => orderRequest(`/admin/sales?month=${encodeURIComponent(month)}`, { admin: true });
+export const fetchSalesPayments = (month) =>
+  orderRequest(`/admin/sales/payments${month ? `?month=${encodeURIComponent(month)}` : ""}`, { admin: true });
+export const fetchBestSellers = (month, months) =>
+  orderRequest(`/admin/sales/best-sellers?month=${encodeURIComponent(month)}&months=${months}`, { admin: true });
+export const fetchTotalEarnings = () => orderRequest("/admin/sales/earnings", { admin: true });
+export const fetchMaterialPayments = (month) => orderRequest(`/admin/sales/materials?month=${encodeURIComponent(month)}`, { admin: true });
+export const recordMaterialPayment = (body) => orderRequest("/admin/sales/materials", { method: "POST", admin: true, body });
+export const deleteMaterialPayment = (id) => orderRequest(`/admin/sales/materials/${id}`, { method: "DELETE", admin: true });
+export const listOrders = (mode) => orderRequest(`/admin?mode=${mode}`, { admin: true });
+export const updateOrder = (reference, body) => orderRequest(`/admin/${reference}`, { method: "PATCH", admin: true, body });
+export const getOrderPhoto = async (reference, index) => {
+  const res = await fetch(`${API_BASE}/api/orders/admin/${reference}/photo/${index}`, { headers: getAuthHeaders() });
+  if (!res.ok) throw new Error("Couldn't open the photo.");
+  return res.blob();
+};

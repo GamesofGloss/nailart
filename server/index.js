@@ -1,4 +1,5 @@
 import "./config/env.js";
+import orderRoutes from "./routes/orders.js";
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
@@ -23,6 +24,7 @@ app.use(cors());
 app.use(express.json({ limit: "1mb" })); // photos don't come this way, see routes/upload.js
 
 // Routes
+app.use("/api/orders", orderRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", authRoutes);
 app.use("/api/products", productRoutes);

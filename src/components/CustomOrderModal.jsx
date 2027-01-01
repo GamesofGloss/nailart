@@ -1,6 +1,9 @@
 import React, { useState } from "react";
-import { X, Sparkles, MessageCircle, Palette, Check, AlertCircle } from "lucide-react";
-import { createCustomOrderUrl } from "../utils/whatsapp.js";
+import { X, Palette } from "lucide-react";
+import { WhatsAppOrderLink } from "./OrderCheckout.jsx";
+import { SavedNailSizes } from "./SavedNailSizes.jsx";
+import { useSavedNailSizes } from "../utils/useSavedNailSizes.js";
+import { formatWidths } from "../utils/orderDetails.js";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
 
 export const CustomOrderModal = ({ onClose }) => {
@@ -11,14 +14,17 @@ export const CustomOrderModal = ({ onClose }) => {
   const [budget, setBudget] = useState("₹799–₹999");
   const [inspirationNote, setInspirationNote] = useState("");
 
-  const customWhatsAppUrl = createCustomOrderUrl({
-    shape,
-    length,
-    size,
-    aesthetic,
-    inspirationNote,
-    budget
-  });
+  const [neededBy, setNeededBy] = useState("");
+  const [widths, saveWidths] = useSavedNailSizes();
+  const [useWidths, setUseWidths] = useState(true);
+  const measurements = useWidths ? widths || undefined : undefined;
+  const message = [
+    "Hi Games of Gloss! I'd like to request a custom nail set from the website.",
+    `Shape: ${shape} · Length: ${length} · Size: ${measurements ? "Custom" : size}`,
+    formatWidths(measurements), `Style: ${aesthetic} · Budget: ${budget}`, inspirationNote,
+    neededBy && `Needed by: ${neededBy}`,
+    "Please confirm the quote and timeline. I'll attach any inspiration photos here."
+  ].filter(Boolean).join("\n");
 
   return (
     <div className="modal-backdrop">
@@ -185,18 +191,12 @@ export const CustomOrderModal = ({ onClose }) => {
 
           {/* Submit on WhatsApp */}
           <div className="pt-4 border-t border-pink-200">
-            <a
-              href={customWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-whatsapp w-full py-3.5 text-sm font-bold shadow-md flex items-center justify-center gap-2"
-            >
-              <MessageCircle className="w-5 h-5" />
-              <span>Send Custom Order Request on WhatsApp</span>
-            </a>
-            <p className="text-[11px] text-center text-[#5A5255] mt-2.5">
-              Review your compiled brief in WhatsApp and attach your reference images. Our artist will reply with quote & timeline!
-            </p>
+            <div className="order-handoff">
+              <SavedNailSizes value={widths} onChange={saveWidths} />
+              {widths && <label className="order-check"><input type="checkbox" checked={useWidths} onChange={(event) => setUseWidths(event.target.checked)} />Use saved nail widths</label>}
+              <label>When do you need the set?<input type="date" value={neededBy} onChange={(event) => setNeededBy(event.target.value)} /></label>
+              <WhatsAppOrderLink message={message} label="Send custom request on WhatsApp" />
+            </div>
           </div>
         </div>
       </div>
