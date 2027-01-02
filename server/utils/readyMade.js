@@ -18,6 +18,25 @@ export const readySets = (product) => {
 
 export const isReadyMade = (product) => readySets(product).length > 0;
 
+/** The line under the name on shop cards when the admin hasn't written one, like ["Almond", "Medium", "Size M"] */
+export const autoCardLine = (product) => {
+  const isReady = isReadyMade(product);
+  const { availableShapes: shapes, availableLengths: lengths, availableSizes: sizes } = product;
+  return [
+    isReady && shapes.length > 1 ? `${shapes.length} shapes` : product.shape,
+    isReady && lengths.length > 1 ? `${lengths.length} lengths` : product.defaultLength,
+    isReady && (sizes.length > 1 ? `${sizes.length} sizes` : `Size ${product.defaultSize}`)
+  ].filter(Boolean);
+};
+
+export const splitLine = (text) => [...new Set((text || "").split(",").map((part) => part.trim()).filter(Boolean))];
+
+export const cardLineOf = (product) => {
+  if (product.showCardLine === false) return [];
+  const own = splitLine(product.cardLine);
+  return own.length ? own : autoCardLine(product);
+};
+
 /** Whether a nail set still comes in this shape, length and size. Anything left out counts as the usual one. */
 export const isOffered = (product, picked) => {
   const set = Object.fromEntries(PARTS.map(([part, , usual]) => [part, picked[part] || product[usual]]));

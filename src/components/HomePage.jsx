@@ -39,11 +39,13 @@ export const HomePage = ({
     />
     <BestsellersSection
       products={products}
+      siteSettings={siteSettings}
       onQuickView={onQuickView}
       onAddToCart={onAddToCart}
       wishlist={wishlist}
       onToggleWishlist={onToggleWishlist}
       onExploreShop={onExploreShop}
+      onEdit={onEdit}
     />
     <NailLayers siteSettings={siteSettings} onEdit={onEdit} />
     <QuizBanner onOpenQuiz={onOpenQuiz} />

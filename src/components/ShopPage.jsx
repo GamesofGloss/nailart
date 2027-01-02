@@ -456,7 +456,7 @@ export const ShopPage = ({
                 </div>
               </div>
             ) : filteredProducts.length > 0 ? (
-              <div className="product-grid">
+              <div className="product-grid glow-cards">
                 {filteredProducts.map((product) => (
                   <ProductCard
                     key={product.id}

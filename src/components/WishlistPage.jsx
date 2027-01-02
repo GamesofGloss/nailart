@@ -36,11 +36,11 @@ export const WishlistPage = ({ wishlist, onOpen, onAddToCart, onRemove, onGo }) 
               <li key={`${wish.type} ${wish.id}`} className={wish.soldOut ? "is-sold-out" : ""}>
                 <div className="wish-photo" onClick={wish.soldOut ? undefined : open}>
                   {wish.image ? <Photo src={wish.image} alt="" loading="lazy" /> : <Heart aria-hidden="true" />}
-                  {!wish.soldOut && wish.type === "nails" && isReadyMade(wish) && <span className="ready-tag">Pre-made nail set</span>}
                   {wish.soldOut && <span className="sold-out-tag">{wish.soldOut}</span>}
                   <button type="button" aria-label={`Remove ${name} from wishlist`} onClick={(e) => { e.stopPropagation(); onRemove(wish); }}><X /></button>
                 </div>
                 <div className="wish-words">
+                  {!wish.soldOut && wish.type === "nails" && isReadyMade(wish) && <span className="ready-tag">Pre-made nail set</span>}
                   <h2>{wish.soldOut || !wish.name ? name : <PageLink to={itemPath(wish.type === "jewellery" ? "jewellery" : "shop", wish)} onGo={open}>{name}</PageLink>}</h2>
                   {wish.price > 0 && <p>₹{wish.price}</p>}
                   {wish.soldOut ? <small>You can't order this right now. We'll keep it here for you.</small> : wish.name && (

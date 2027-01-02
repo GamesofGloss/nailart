@@ -41,6 +41,11 @@ const SiteSettingsSchema = new mongoose.Schema(
       of: String,
       default: () => ({})
     },
+    // Ids of the nail sets on the homepage, in order. Empty means the first ones in the shop.
+    favourites: {
+      type: [String],
+      default: []
+    },
     // null means the built-in reviews; checked in routes/settings.js
     reviews: {
       type: mongoose.Schema.Types.Mixed,

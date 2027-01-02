@@ -4,7 +4,7 @@ import React from "react";
 export const SpinLauncherBadge = ({ onClick }) => (
   <button type="button" className="spin-badge" onClick={onClick}>
     <span className="mini-wheel" />
-    Spin &amp; win
+    <span>Spin &amp; win</span>
   </button>
 );
 

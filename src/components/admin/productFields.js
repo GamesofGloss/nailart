@@ -17,6 +17,8 @@ export const BADGE_IDEAS = {
   jewellery: ["Bestseller ✨", "Anti-Tarnish", "New in"]
 };
 
+export const LINE_IDEAS = ["Handmade", "Reusable", "Glossy", "Matte"];
+
 export const NEW_PRODUCT = {
   nails: {
     name: "",
@@ -31,6 +33,8 @@ export const NEW_PRODUCT = {
     defaultSize: "M",
     availableSizes: ["XS", "S", "M", "L", "Custom"],
     readySets: [],
+    cardLine: "",
+    showCardLine: true,
     shortDescription: "",
     longDescription: "",
     image: "",

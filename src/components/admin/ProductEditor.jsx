@@ -1,7 +1,8 @@
 import React, { useRef, useState } from "react";
 import { ArrowLeft, Camera, Check, Link2, Plus, Star, Trash2, X } from "lucide-react";
 import { ART_LEVELS, COLORS, LOOKS, OCCASIONS, guessTags } from "../../utils/quizMatch.js";
-import { allSets, isSameSet, matchOptions, readySets } from "../../../server/utils/readyMade.js";
+import { allSets, autoCardLine, cardLineOf, isSameSet, matchOptions, readySets, splitLine } from "../../../server/utils/readyMade.js";
+import { CardLine } from "../CardLine.jsx";
 import { NailShapeIcon } from "../NailShapeIcon.jsx";
 import {
   Photo,
@@ -22,6 +23,7 @@ import {
   BADGE_IDEAS,
   COLLECTIONS,
   JEWELLERY_TYPES,
+  LINE_IDEAS,
   NAIL_OPTIONS,
   NEW_PRODUCT,
   shortenDescription
@@ -274,6 +276,63 @@ const NailOptions = ({ form, onChange }) => {
   );
 };
 
+/** What she wrote that this set doesn't come in any more, like "Size M" after changing the size */
+const notOffered = (parts, form) => parts.filter((part) => NAIL_OPTIONS.some(({ one, list, values }) => {
+  const named = values.find((value) => [value, shortName(value)].some((name) => (one === "size" ? `size ${name}` : name).toLowerCase() === part.toLowerCase()));
+  return named && !form[list].includes(named);
+}));
+
+const LineUnderName = ({ form, onChange }) => {
+  const set = matchOptions(form);
+  const auto = autoCardLine(set);
+  const own = splitLine(form.cardLine);
+  const parts = own.length ? own : auto;
+  const isShown = form.showCardLine !== false;
+  const wrong = notOffered(own, set);
+
+  const toggle = (part) => {
+    const next = (parts.includes(part) ? parts.filter((other) => other !== part) : [...parts, part]).join(", ");
+    onChange({ cardLine: next === auto.join(", ") ? "" : next });
+  };
+
+  return (
+    <section id="edit-line">
+      <h2>Line under the name</h2>
+      <p className="quiet">The small line customers see on the shop card.</p>
+      <div className="line-preview" aria-live="polite">
+        <b>{form.name || "Product name"}</b>
+        {isShown ? <CardLine parts={parts} /> : <small>No line will show</small>}
+      </div>
+      <div className="setting">
+        <span><b>Show this line</b></span>
+        <Switch checked={isShown} label="Show this line" onChange={(showCardLine) => onChange({ showCardLine })} />
+      </div>
+      {isShown && (
+        <>
+          <label>
+            Words
+            <input value={form.cardLine} maxLength={60} placeholder={auto.join(", ")} autoComplete="off" onChange={(e) => onChange({ cardLine: e.target.value })} />
+          </label>
+          <div className="ideas" role="group" aria-label="Add or remove words">
+            {[...new Set([...auto, ...LINE_IDEAS])].map((part) => {
+              const isOn = parts.includes(part);
+              const isStuck = isOn ? parts.length === 1 : [...parts, part].join(", ").length > 60;
+              return <button key={part} type="button" aria-pressed={isOn} disabled={isStuck} onClick={() => toggle(part)}>{part}</button>;
+            })}
+          </div>
+          <p className="quiet">
+            {own.length
+              ? "You wrote this yourself, so it stays the same when you change shapes and sizes."
+              : "This follows your shapes and sizes by itself. To change it, type your own words with commas between them, or tap the words above."}
+          </p>
+          {wrong.length > 0 && <p className="error">This set doesn't come in: {wrong.join(", ")}. Check the words above.</p>}
+          {own.length > 0 && <button type="button" className="btn soft small" onClick={() => onChange({ cardLine: "" })}>Follow shapes and sizes again</button>}
+        </>
+      )}
+    </section>
+  );
+};
+
 const QUIZ_GROUPS = [["Look", "looks", LOOKS], ["Colours", "colors", COLORS], ["Good for", "occasions", OCCASIONS]];
 
 // Which quiz answers lead to this set. Follows the name, collection and description until the admin changes something.
@@ -324,6 +383,7 @@ const CustomerPreview = ({ kind, form: draft, onClose, form = matchOptions(draft
     )}
     <small>{kind === "nails" ? form.collection : form.category}</small>
     <h2>{form.name || "Product name"}</h2>
+    {kind === "nails" && <CardLine parts={cardLineOf(form)} />}
     <p className="preview-price">
       <strong>{rupees(form.price)}</strong>
       {discountText(form.price, form.originalPrice) && (
@@ -444,6 +504,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
       ...matchOptions(form),
       name: form.name.trim(),
       badge: form.badge.trim(),
+      ...(isNails && { cardLine: splitLine(form.cardLine).join(", ") }),
       price,
       originalPrice,
       longDescription,
@@ -475,6 +536,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
           <button type="button" onClick={() => jumpTo("edit-photos")}>Photos</button>
           <button type="button" onClick={() => jumpTo("edit-details")}>Details</button>
           {isNails && <button type="button" onClick={() => jumpTo("edit-options")}>Shapes and sizes</button>}
+          {isNails && <button type="button" onClick={() => jumpTo("edit-line")}>Line under name</button>}
           <button type="button" onClick={() => jumpTo("edit-description")}>Description</button>
           {isNails && <button type="button" onClick={() => jumpTo("edit-quiz")}>Quiz</button>}
         </nav>
@@ -529,6 +591,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
             </section>
 
             {isNails && <NailOptions form={form} onChange={change} />}
+            {isNails && <LineUnderName form={form} onChange={change} />}
 
             <section id="edit-description">
               <h2>Description</h2>

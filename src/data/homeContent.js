@@ -8,6 +8,8 @@ export const DEFAULT_TEXT = {
   showQuote: "yes",
   quote: "", // blank until there is a real one: the quote card is hidden without it
   quoteName: "",
+  favTitle: "Our favourites right now",
+  favIntro: "Hand-picked sets we can't stop looking at.",
   reviewsTitle: "Real Nails. Real Obsessions.",
   reviewsIntro: "Over 5,000+ happy hands across India flaunting Games of Gloss press-ons.",
   showStats: "yes",
@@ -29,6 +31,14 @@ export const homeText = (settings) => {
   }
   for (const key of ["stat1", "stat2", "rating"]) if (text[key] === NO_NUMBER) text[key] = "";
   return text;
+};
+
+export const MAX_FAVOURITES = 6;
+
+/** The sets on the homepage: the ones the admin chose, in that order. Until they choose, the first six in the shop. */
+export const homeFavourites = (products, settings) => {
+  const chosen = (settings?.favourites || []).map((id) => products.find((product) => product.id === id)).filter(Boolean);
+  return (chosen.length ? chosen : products).slice(0, MAX_FAVOURITES);
 };
 
 export const homeReviews = (settings) => settings?.reviews || [];

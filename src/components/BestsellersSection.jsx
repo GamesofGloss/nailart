@@ -1,55 +1,59 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { PRODUCTS } from "../data/products.js";
+import { homeFavourites, homeText } from "../data/homeContent.js";
 import { ProductCard } from "./ProductCard.jsx";
 import { PageLink } from "./PageLink.jsx";
+import { EditSpot } from "./EditSpot.jsx";
 import { PAGES } from "../utils/pages.js";
+
+const TABS = [
+  { id: "all", label: "All favourites 💖" },
+  { id: "cateye", label: "Cat Eye 🔮", word: "cat eye" },
+  { id: "coquette", label: "Coquette 🎀", word: "coquette" },
+  { id: "clean", label: "Clean Girl 🤍", word: "clean girl" },
+  { id: "chrome", label: "Chrome & Glazed ✨", word: "chrome" },
+  { id: "baddie", label: "Baddie Energy 🖤", word: "baddie" }
+];
+const inTab = (product, { id, word }) =>
+  product.collection?.toLowerCase().includes(word) || (id === "cateye" && product.aestheticTags?.some((tag) => tag.toLowerCase().includes(word)));
+
+const badgeFor = (product, isTop) => (isTop ? "★ Our no. 1 pick" : product.badge === "Bestseller" ? "We love it" : product.badge);
 
 export const BestsellersSection = ({
   products = PRODUCTS,
+  siteSettings,
   onQuickView,
   onAddToCart,
   wishlist = [],
   onToggleWishlist,
   onExploreShop,
-  onOpenAdmin
+  onEdit
 }) => {
   const [activeTab, setActiveTab] = useState("all");
-
-  const tabs = [
-    { id: "all", label: "All Bestsellers 🔥" },
-    { id: "cateye", label: "Cat Eye 🔮" },
-    { id: "coquette", label: "Coquette 🎀" },
-    { id: "clean", label: "Clean Girl 🤍" },
-    { id: "chrome", label: "Chrome & Glazed ✨" },
-    { id: "baddie", label: "Baddie Energy 🖤" }
-  ];
+  const rowRef = useRef(null);
 
   const activeProducts = (products || []).filter((p) => p.isAvailable !== false);
+  const shownTabs = TABS.filter((tab) => tab.id === "all" || activeProducts.some((p) => inTab(p, tab))); // no tabs that lead to nothing
+  const tab = shownTabs.find(({ id }) => id === activeTab) || shownTabs[0];
+  const isAll = tab.id === "all";
+  const sets = isAll ? homeFavourites(activeProducts, siteSettings) : activeProducts.filter((p) => inTab(p, tab)).slice(0, 6);
+  const isShowcase = isAll && sets.length >= 4; // laptops: one big card, the rest beside it
+  const text = homeText(siteSettings);
+  const shownIds = sets.map(({ id }) => id).join();
 
-  const inTab = (p, activeTab) => {
-    if (activeTab === "all") {
-      return (
-        p.rating >= 4.9 ||
-        p.badge?.includes("Bestseller") ||
-        p.badge?.includes("Viral") ||
-        activeProducts.length <= 6
-      );
-    }
-    if (activeTab === "cateye") {
-      return (
-        p.collection?.toLowerCase().includes("cat eye") ||
-        p.aestheticTags?.some((t) => t.toLowerCase().includes("cat eye"))
-      );
-    }
-    if (activeTab === "coquette") return p.collection?.includes("Coquette");
-    if (activeTab === "clean") return p.collection?.includes("Clean Girl");
-    if (activeTab === "chrome") return p.collection?.includes("Chrome");
-    if (activeTab === "baddie") return p.collection?.includes("Baddie");
-    return true;
-  };
-  const filteredBestsellers = activeProducts.filter((p) => inTab(p, activeTab)).slice(0, 6);
-  const shownTabs = tabs.filter((tab) => activeProducts.some((p) => inTab(p, tab.id))); // no tabs that lead to nothing
+  // A shine crosses each card's nails once, the first time it comes into view
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.dataset.lit = "";
+        observer.unobserve(target);
+      }
+    }, { threshold: 0.45 });
+    rowRef.current?.querySelectorAll(".product-card").forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [shownIds]);
 
   // If no products at all in store
   if (activeProducts.length === 0) {
@@ -78,34 +82,42 @@ export const BestsellersSection = ({
   }
 
   return (
-    <section className="glam-section bestsellers">
+    <section className={`glam-section bestsellers ${isShowcase ? "is-showcase" : ""}`}>
       <div className="container-custom">
-        <div className="glam-head">
-          <h2>Bestselling press-ons</h2>
-          <p>The sets our customers keep coming back for.</p>
+        <div className={`glam-head ${onEdit ? "relative" : ""}`} data-edit={onEdit ? "favourites" : undefined}>
+          <h2>{text.favTitle}</h2>
+          <p>{text.favIntro}</p>
+          <EditSpot id="favourites" name="Favourite sets" label="Choose sets" kind="is-text" onEdit={onEdit} />
         </div>
 
         {shownTabs.length > 2 && (
           <div className="glam-tabs scrollbar-none">
-            {shownTabs.map((tab) => (
-              <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}>
-                {tab.label}
+            {shownTabs.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={tab.id === id} onClick={() => setActiveTab(id)}>
+                {label}
               </button>
             ))}
           </div>
         )}
 
-        <div className={`product-row ${filteredBestsellers.length === 1 ? "is-single" : ""}`}>
-          {filteredBestsellers.map((product) => (
+        <div ref={rowRef} className={`product-row glow-cards ${sets.length === 1 ? "is-single" : ""}`}>
+          {sets.map((product, i) => (
             <ProductCard
               key={product.id}
               product={product}
+              badge={badgeFor(product, isAll && i === 0)}
+              isTopPick={isAll && i === 0}
               onQuickView={onQuickView}
               onAddToCart={onAddToCart}
               isWishlisted={wishlist.includes(product.id)}
               onToggleWishlist={onToggleWishlist}
             />
           ))}
+          {isShowcase && (
+            <PageLink to={PAGES.shop.path} className="see-all" style={{ gridColumn: `span ${7 - sets.length}` }} onGo={onExploreShop}>
+              See all<br />nail sets<small>{activeProducts.length} designs</small><ArrowRight />
+            </PageLink>
+          )}
         </div>
 
         <PageLink to={PAGES.shop.path} className="glam-btn is-light is-center" onGo={onExploreShop}>

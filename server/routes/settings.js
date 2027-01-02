@@ -13,6 +13,8 @@ const TEXT_LIMITS = {
   showQuote: 3,
   quote: 200,
   quoteName: 60,
+  favTitle: 60,
+  favIntro: 200,
   reviewsTitle: 80,
   reviewsIntro: 200,
   showStats: 3,
@@ -23,6 +25,7 @@ const TEXT_LIMITS = {
   rating: 4,
   ratingLabel: 40
 };
+const MAX_FAVOURITES = 6;
 const MAX_REVIEWS = 30;
 const MAX_FAQS = 20;
 
@@ -81,6 +84,7 @@ const serializeSettings = (doc) => {
       featuredSet: { ...DEFAULT_FEATURED_SET },
       collectionCovers: {},
       homeText: {},
+      favourites: [],
       reviews: null,
       aboutText: {},
       faqs: null
@@ -94,6 +98,7 @@ const serializeSettings = (doc) => {
     },
     collectionCovers: toObject(doc.collectionCovers),
     homeText: toObject(doc.homeText),
+    favourites: doc.favourites || [],
     reviews: doc.reviews || null,
     aboutText: toObject(doc.aboutText),
     faqs: doc.faqs || null
@@ -126,7 +131,7 @@ router.get("/", async (req, res) => {
  */
 router.put("/", requireAdmin, async (req, res) => {
   try {
-    const { featuredSet, collectionCovers, homeText, reviews, aboutText, faqs } = req.body || {};
+    const { featuredSet, collectionCovers, homeText, favourites, reviews, aboutText, faqs } = req.body || {};
 
     const existing = await SiteSettings.findOne({ key: "default" });
     const current = serializeSettings(existing);
@@ -159,6 +164,12 @@ router.put("/", requireAdmin, async (req, res) => {
 
     if (ABOUT_PHOTOS.some((key) => aboutText?.[key] && !/^(https?:\/\/|\/)/.test(cleanText(aboutText[key], 1000)))) {
       return res.status(400).json({ success: false, message: "That photo link isn't a web address" });
+    }
+
+    const isFavourites = (ids) => Array.isArray(ids) && ids.length <= MAX_FAVOURITES && new Set(ids).size === ids.length &&
+      ids.every((id) => typeof id === "string" && /^[\w-]{1,100}$/.test(id));
+    if (favourites !== undefined && !isFavourites(favourites)) {
+      return res.status(400).json({ success: false, message: `Choose up to ${MAX_FAVOURITES} different sets` });
     }
 
     let nextReviews = current.reviews;
@@ -195,6 +206,7 @@ router.put("/", requireAdmin, async (req, res) => {
           featuredSet: nextFeaturedSet,
           collectionCovers: nextCovers,
           homeText: withText(current.homeText, homeText, TEXT_LIMITS),
+          favourites: favourites ?? current.favourites,
           reviews: nextReviews,
           aboutText: withText(current.aboutText, aboutText, ABOUT_LIMITS),
           faqs: nextFaqs

@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from "react";
-import { Hash, Layers, MessageCircleHeart, PackageOpen, Plus, Quote, Star, Type } from "lucide-react";
+import { ChevronDown, ChevronUp, Hash, Heart, Layers, MessageCircleHeart, PackageOpen, Plus, Quote, Star, Type, X } from "lucide-react";
 import { DEFAULT_ABOUT, aboutText } from "../../data/aboutContent.js";
-import { DEFAULT_TEXT, NO_NUMBER, homeReviews, homeText } from "../../data/homeContent.js";
+import { DEFAULT_TEXT, MAX_FAVOURITES, NO_NUMBER, homeFavourites, homeReviews, homeText } from "../../data/homeContent.js";
 import { FEATURED_COLLECTIONS } from "../../data/products.js";
 import { updateSiteSettings } from "../../services/api.js";
-import { Photo, PhotoPicker, itemId } from "./AdminUi.jsx";
+import { Photo, PhotoPicker, isLive, itemId } from "./AdminUi.jsx";
 import { LAYERS_SHEET } from "./layersSheet.js";
 import { EditSheet, EditorHead, SitePreview, TextField, thisDevice } from "./SiteEditor.jsx";
 
@@ -19,6 +19,7 @@ const SECTIONS = [
   ["hero", "Main photo"],
   ["quote", "Photo quote", Quote],
   ...FEATURED_COLLECTIONS.map((item) => [item.id, item.title]),
+  ["favourites", "Favourite sets", Heart],
   ["layers", "What nails are made of", Layers],
   ["box", "What's in the box", PackageOpen],
   ["reviews", "Reviews title", MessageCircleHeart],
@@ -83,6 +84,41 @@ const NUMBER_KEYS = ["stat1", "stat2", "rating"]; // clearing one hides its box
 const withoutNumbers = (form) =>
   Object.fromEntries(Object.entries(form).map(([key, value]) => [key, NUMBER_KEYS.includes(key) && !value.trim() && DEFAULT_TEXT[key] ? NO_NUMBER : value]));
 
+/** Chosen sets in order, with the rest below to add */
+const SetPicker = ({ nails, picks, onChange }) => {
+  const swap = (i, j) => onChange(picks.map((id, at) => (at === i ? picks[j] : at === j ? picks[i] : id)));
+  const others = nails.filter((item) => isLive(item) && !picks.includes(itemId(item)));
+  return (
+    <div className="set-picker">
+      <span className="field-label">On the homepage ({picks.length} of {MAX_FAVOURITES})</span>
+      <ol>
+        {picks.map((id, i) => {
+          const item = nails.find((nail) => itemId(nail) === id);
+          return (
+            <li key={id}>
+              <Photo src={item.image} />
+              <span><b>{item.name}</b>{i === 0 && <small>Our no. 1 pick</small>}</span>
+              <button type="button" aria-label={`Move ${item.name} up`} disabled={i === 0} onClick={() => swap(i, i - 1)}><ChevronUp /></button>
+              <button type="button" aria-label={`Move ${item.name} down`} disabled={i === picks.length - 1} onClick={() => swap(i, i + 1)}><ChevronDown /></button>
+              <button type="button" aria-label={`Remove ${item.name}`} onClick={() => onChange(picks.filter((other) => other !== id))}><X /></button>
+            </li>
+          );
+        })}
+      </ol>
+      {others.length > 0 && <>
+        <span className="field-label">{picks.length < MAX_FAVOURITES ? "Tap to add" : "Remove one above to add another"}</span>
+        <div className="set-choices">
+          {others.map((item) => (
+            <button key={itemId(item)} type="button" disabled={picks.length >= MAX_FAVOURITES} onClick={() => onChange([...picks, itemId(item)])}>
+              <Photo src={item.image} /><span><Plus />{item.name}</span>
+            </button>
+          ))}
+        </div>
+      </>}
+    </div>
+  );
+};
+
 export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notify, onViewHome, onOpenReviews, onPage }) => {
   const [editing, setEditing] = useState(null); // an id from SECTIONS, or review-<id>
   const [draft, setDraft] = useState(null); // unsaved changes, shown in the preview only
@@ -115,6 +151,7 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
   const shown = { ...siteSettings, featuredSet: featured, collectionCovers: covers, reviews };
   if (draft && editing === "hero") shown.featuredSet = draft;
   if (draft && collection) shown.collectionCovers = { ...covers, [editing]: draft.image };
+  if (draft && editing === "favourites") Object.assign(shown, { favourites: draft.picks, homeText: { ...savedText, favTitle: draft.favTitle, favIntro: draft.favIntro } });
   if (draft && textSheet) shown[savedIn] = { ...savedText, ...withoutNumbers(draft) };
   if (draft && review) shown.reviews = withReview(draft);
 
@@ -149,6 +186,15 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
   };
   const saveReviews = (message, list) =>
     saveAndClose(message, { reviews: list }, { reviews: siteSettings?.reviews || null });
+
+  const liveNails = nails.filter(isLive).map((item) => ({ ...item, id: itemId(item) }));
+  const favourites = { favTitle: currentText.favTitle, favIntro: currentText.favIntro, picks: homeFavourites(liveNails, siteSettings).map(({ id }) => id) };
+  const ownFavourites = { favourites: siteSettings?.favourites || [], homeText: { favTitle: savedText.favTitle || "", favIntro: savedText.favIntro || "" } };
+  const saveFavourites = ({ picks, ...words }) =>
+    saveAndClose("Favourite sets updated", {
+      favourites: picks,
+      homeText: Object.fromEntries(Object.entries(words).map(([key, value]) => [key, value.trim() === DEFAULT_TEXT[key] ? "" : value]))
+    }, ownFavourites);
 
   const textKeys = textSheet ? [...textSheet.fields.map(([key]) => key), ...(textSheet.hideKey ? [textSheet.hideKey] : [])] : [];
   const sheetProps = { saveLabel: "Update homepage", deleteLabel: "Delete review", onDraft: setDraft, onClose: close };
@@ -191,6 +237,31 @@ export const AdminHomepage = ({ nails, siteSettings, onUpdateSiteSettings, notif
                 onBusyChange={setIsUploading}
                 onPick={({ image, name }) => change({ image, ...(name && { title: name }) })}
               />
+            </>
+          )}
+        </EditSheet>
+      )}
+
+      {editing === "favourites" && (
+        <EditSheet
+          {...sheetProps}
+          key={editing}
+          title="Favourite sets"
+          start={favourites}
+          check={(form) => (form.picks.length ? "" : "Choose at least one set")}
+          onSave={saveFavourites}
+          onReset={
+            siteSettings?.favourites?.length || savedText.favTitle || savedText.favIntro
+              ? () => saveFavourites({ picks: [], favTitle: "", favIntro: "" })
+              : null
+          }
+        >
+          {(form, change) => (
+            <>
+              <p className="quiet">The first set gets the gold frame. If you hide or delete a set, it leaves the homepage by itself.</p>
+              <SetPicker nails={nails} picks={form.picks} onChange={(picks) => change({ picks })} />
+              <TextField label="Title" value={form.favTitle} maxLength={60} placeholder={DEFAULT_TEXT.favTitle} onChange={(favTitle) => change({ favTitle })} />
+              <TextField label="Line below it" value={form.favIntro} maxLength={200} placeholder={DEFAULT_TEXT.favIntro} onChange={(favIntro) => change({ favIntro })} />
             </>
           )}
         </EditSheet>

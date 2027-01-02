@@ -131,6 +131,20 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .check input { width: 22px; height: 22px; accent-color: var(--wine); }
 .adm .with-button { display: flex; gap: 8px; margin-top: 6px; }
 .adm .with-button > input:not([type="file"]) { flex: 1; min-width: 0; margin-top: 0; }
+/* Favourite sets on the homepage */
+.adm .set-picker ol { display: grid; gap: 8px; margin: 8px 0 18px; padding: 0; list-style: none; }
+.adm .set-picker li { display: flex; align-items: center; gap: 2px; padding: 6px; border: 1px solid var(--card-line); border-radius: 16px; background: #fff; }
+.adm .set-picker li img { width: 52px; height: 52px; margin-right: 10px; border-radius: 12px; object-fit: cover; }
+.adm .set-picker li > span { flex: 1; min-width: 0; }
+.adm .set-picker li :is(b, small) { display: block; overflow-wrap: break-word; line-height: 1.25; }
+.adm .set-picker li small { margin-top: 2px; color: var(--warn); }
+.adm .set-picker li button { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--wine); }
+.adm .set-picker li button:disabled { opacity: 0.25; }
+.adm .set-picker li svg { width: 22px; height: 22px; }
+.adm .set-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 8px; }
+.adm .set-choices img { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover; }
+.adm .set-choices span { display: flex; gap: 3px; margin-top: 5px; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.adm .set-choices svg { flex: 0 0 16px; height: 16px; margin-top: 1px; }
 .adm .stack { display: grid; gap: 16px; }
 
 /* ---------- Page frame ---------- */
@@ -388,6 +402,10 @@ html:has(.adm dialog[open]) { overflow: hidden; }
 .adm .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .adm .ideas button { min-height: 44px; padding: 0 14px; border: 1px solid #d9bcc7; border-radius: 22px; font-size: 15px; font-weight: 500; }
 .adm .ideas [aria-pressed="true"] { border-color: var(--wine); background: var(--pink); color: var(--wine); font-weight: 600; }
+.adm .ideas button:disabled { opacity: 0.45; }
+.adm .line-preview { padding: 14px 16px; border: 1px solid var(--card-line); border-radius: 16px; background: #fff; }
+.adm .line-preview > b { font: 700 1.2rem/1.2 var(--font-serif); color: var(--wine); }
+.adm .product-fits { margin-top: 5px; font-size: 15px; font-weight: 600; color: var(--wine); }
 .adm .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-radius: 14px; background: var(--pink); }
 .adm .setting small { display: block; }
 .adm .options-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }

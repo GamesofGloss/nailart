@@ -88,6 +88,17 @@ const ProductSchema = new mongoose.Schema(
       type: [String],
       default: ["Cute and playful", "Expensive and luxurious", "Soft and delicate"]
     },
+    // The small line under the name on shop cards, with commas between its parts. Empty means it's made from the shape, length and size.
+    cardLine: {
+      type: String,
+      trim: true,
+      maxlength: [60, "Keep the line under the name to 60 letters"],
+      default: ""
+    },
+    showCardLine: {
+      type: Boolean,
+      default: true
+    },
     // What the quiz matches on. null means it reads the name, collection and description instead.
     quizTags: {
       type: new mongoose.Schema(

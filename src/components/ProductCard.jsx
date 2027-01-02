@@ -1,12 +1,15 @@
-import { isReadyMade } from "../../server/utils/readyMade.js";
+import { cardLineOf, isReadyMade } from "../../server/utils/readyMade.js";
 import React, { useState } from "react";
-import { MessageCircle, Heart, ShoppingBag, Check, Zap } from "lucide-react";
+import { MessageCircle, Heart, ShoppingBag, Check } from "lucide-react";
+import { CardLine } from "./CardLine.jsx";
 import { Photo } from "./Photo.jsx";
 import { PageLink } from "./PageLink.jsx";
 import { itemPath } from "../utils/pages.js";
 
 export const ProductCard = ({
   product,
+  badge = product.badge,
+  isTopPick = false,
   onQuickView,
   onAddToCart,
   isWishlisted = false,
@@ -36,41 +39,24 @@ export const ProductCard = ({
 
   const discount = product.originalPrice > product.price ? Math.round((1 - product.price / product.originalPrice) * 100) : 0;
   const isReady = isReadyMade(product);
-  const { availableShapes: shapes, availableSizes: sizes } = product;
-  const comesIn = [
-    isReady && shapes.length > 1 ? `${shapes.length} shapes` : product.shape,
-    !(isReady && product.availableLengths.length > 1) && product.defaultLength?.toLowerCase(),
-    isReady && (sizes.length > 1 ? `${sizes.length}\u00a0sizes` : `size\u00a0${product.defaultSize}`)
-  ].filter(Boolean).join(", ");
   const openDetails = () => onQuickView?.(product);
 
   return (
-    <article className={`product-card ${isReady ? "is-premade" : ""}`}>
+    <article className={`product-card ${isTopPick ? "is-top-pick" : ""}`}>
       <div className="product-photo" onClick={openDetails}>
         <Photo src={product.image} alt={product.name} loading="lazy" />
-        {isReady && <span className="ready-tag is-corner"><Zap />Pre-made nail set</span>}
-        {product.badge && <span className="product-badge">{product.badge}</span>}
-        <button
-          type="button"
-          className="love"
-          aria-label={`Love ${product.name}`}
-          aria-pressed={isWishlisted}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleWishlist?.(product);
-          }}
-        >
-          <Heart />
-        </button>
-        <div className="product-tags">
-          <span className="product-shape">{comesIn}</span>
-        </div>
+        {isReady && <span className="ready-tag is-corner">Pre-made nail set</span>}
       </div>
+      {badge && <span className="product-badge">{badge}</span>}
 
       <div className="product-info">
+        <button type="button" className="love" aria-label={`Love ${product.name}`} aria-pressed={isWishlisted} onClick={() => onToggleWishlist?.(product)}>
+          <Heart />
+        </button>
         <small className="product-kind">{product.collection}</small>
         <h3><PageLink to={itemPath("shop", product)} onGo={openDetails}>{product.name}</PageLink></h3>
-        <p className="product-text">{product.shortDescription || product.longDescription}</p>
+        <CardLine parts={cardLineOf(product)} />
+        <p className="product-text">{(!isTopPick && product.shortDescription) || product.longDescription || product.shortDescription}</p>
         <p className="product-price">
           <b>₹{product.price}</b>
           {discount > 0 && <><s>₹{product.originalPrice}</s><span>{discount}% off</span></>}
