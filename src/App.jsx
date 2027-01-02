@@ -423,6 +423,8 @@ export function App() {
           <ShopPage
             products={products}
             initialCollectionFilter={shopCategoryFilter}
+            favourites={siteSettings?.favourites}
+            onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
             onQuickView={showProduct}
             onAddToCart={handleAddToCart}
             wishlist={wishedIds("nails")}

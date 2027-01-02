@@ -343,9 +343,9 @@ const QuizTags = ({ form, onChange }) => {
 
   return (
     <section id="edit-quiz">
-      <h2>Quiz match</h2>
+      <h2>Quiz and filters</h2>
       <p className="quiet">
-        {form.quizTags ? "You chose these yourself." : "Picked for you from the collection, name and description."} The nail quiz suggests this set to girls who like what's ticked here.
+        {form.quizTags ? "You chose these yourself." : "Picked for you from the collection, name and description."} Customers find this set with these in the nail quiz and the Shop page filters.
       </p>
       {QUIZ_GROUPS.map(([title, key, list]) => (
         <div key={key}>
@@ -538,7 +538,7 @@ export const ProductEditor = ({ kind, item, catalog, fail, onClose, onSaved }) =
           {isNails && <button type="button" onClick={() => jumpTo("edit-options")}>Shapes and sizes</button>}
           {isNails && <button type="button" onClick={() => jumpTo("edit-line")}>Line under name</button>}
           <button type="button" onClick={() => jumpTo("edit-description")}>Description</button>
-          {isNails && <button type="button" onClick={() => jumpTo("edit-quiz")}>Quiz</button>}
+          {isNails && <button type="button" onClick={() => jumpTo("edit-quiz")}>Quiz and filters</button>}
         </nav>
 
         <div className="editor-body" ref={bodyRef}>
