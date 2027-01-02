@@ -10,7 +10,7 @@ import SpinWheelLead from "../models/SpinWheelLead.js";
 import { isSameSet, readySets } from "../utils/readyMade.js";
 import { discountOf } from "../utils/wheel.js";
 import { requireAdmin } from "../middleware/auth.js";
-import { orderPreviewLimiter } from "../middleware/limits.js";
+import { customOrderLimiter, orderPreviewLimiter } from "../middleware/limits.js";
 
 const router = express.Router();
 const clean = (value, max = 180) => typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -150,14 +150,19 @@ router.post("/preview", orderPreviewLimiter, handle(async (req, res) => {
   res.json({ success: true, ...await priceCart(req.body || {}) });
 }));
 
+const MAX_INSPIRATION = 3;
 const receivePhotos = multer({
   limits: { files: 2, fileSize: 4 * 1024 * 1024, fields: 1, fieldSize: 32_768 }
 }).fields([{ name: "sizing", maxCount: 1 }, { name: "inspiration", maxCount: 1 }]);
+// The shop shrinks photos before sending them, so these are small
+const receiveInspiration = multer({
+  limits: { files: MAX_INSPIRATION, fileSize: 2 * 1024 * 1024, fields: 1, fieldSize: 16_384 }
+}).fields([{ name: "inspiration", maxCount: MAX_INSPIRATION }]);
 
-const readOrderForm = (req, res, next) => {
+const readForm = (receive, problem) => (req, res, next) => {
   if (!req.is("multipart/form-data")) return next();
-  receivePhotos(req, res, (err) => {
-    if (err) return res.status(400).json({ success: false, message: "Use one sizing photo and one optional inspiration photo, up to 4 MB each." });
+  receive(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, message: problem });
     try {
       req.body = JSON.parse(req.body.payload);
     } catch {
@@ -166,6 +171,9 @@ const readOrderForm = (req, res, next) => {
     next();
   });
 };
+
+const readOrderForm = readForm(receivePhotos, "Use one sizing photo and one optional inspiration photo, up to 4 MB each.");
+const readCustomOrder = readForm(receiveInspiration, `Add up to ${MAX_INSPIRATION} photos, 2 MB each.`);
 
 const orderPhoto = (file, purpose) => {
   const header = file.buffer.subarray(0, 12).toString("hex");
@@ -176,6 +184,59 @@ const orderPhoto = (file, purpose) => {
   if (!mime) throw invalid("Choose a JPG, PNG or WebP photo.");
   return { data: file.buffer, mime, purpose };
 };
+
+const CUSTOM_CHOICES = {
+  shape: ["Almond", "Square", "Coffin / Ballerina", "Oval", "Stiletto"],
+  length: ["Short", "Medium", "Long", "Extra Long"],
+  size: ["XS", "S", "M", "L", "Custom"]
+};
+const MAX_CUSTOM_A_DAY = 100; // photos take up room in the database, so nobody can fill it
+
+/** A customer asks for a custom set. It waits in the admin for a quote. */
+router.post("/custom", customOrderLimiter, readCustomOrder, handle(async (req, res) => {
+  const body = req.body || {};
+  const key = clean(body.key);
+  if (!/^[\da-f-]{36}$/i.test(key)) throw invalid("Please reopen the form and try again.");
+  const sent = (order) => res.status(201).json({ success: true, reference: order.reference });
+  if (clean(body.website)) return sent({ reference: "GOG-THANKYOU" }); // only bots can see that box
+
+  const customKey = "web:" + key;
+  const existing = await Order.findOne({ key: customKey }).select("reference");
+  if (existing) return sent(existing);
+
+  const customer = clean(body.name, 120);
+  if (!customer) throw invalid("Add your name.");
+  const phone = clean(body.phone, 30).replace(/\D/g, "").replace(/^(?:0091|91|0)(?=\d{10}$)/, "");
+  if (!/^[6-9]\d{9}$/.test(phone)) throw invalid("Enter your 10-digit WhatsApp number.");
+  const brief = { phone };
+  for (const [part, choices] of Object.entries(CUSTOM_CHOICES)) {
+    if (!choices.includes(body[part])) throw invalid(`Choose a ${part}.`);
+    brief[part] = body[part];
+  }
+  if (brief.size === "Custom") brief.measurements = sizes(body.measurements);
+  brief.aesthetic = clean(body.aesthetic, 60);
+  brief.budget = clean(body.budget, 30);
+  brief.inspirationNote = clean(body.description, 1500);
+  brief.neededBy = dateOnly(body.neededBy);
+  const now = new Date();
+  if (brief.neededBy && brief.neededBy < new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(now)) throw invalid("Choose a date that hasn't passed.");
+  const photos = (req.files?.inspiration || []).map((file) => orderPhoto(file, "inspiration"));
+  if (!brief.inspirationNote && !photos.length) throw invalid("Describe your set or add an inspiration photo.");
+
+  const today = await Order.countDocuments({ key: /^web:/, createdAt: { $gt: new Date(now - 86_400_000) } });
+  if (today >= MAX_CUSTOM_A_DAY) throw invalid("We have lots of requests right now. Please send yours on WhatsApp.", 429);
+  try {
+    sent(await Order.create({
+      key: customKey, kind: "custom", status: "needs_quote", history: [{ status: "needs_quote", at: now }], customer, brief, photos, items: [],
+      token: randomBytes(24).toString("hex"), reference: "GOG-" + randomBytes(5).toString("hex").toUpperCase()
+    }));
+  } catch (err) {
+    if (err.code !== 11000) throw err;
+    const twin = await Order.findOne({ key: customKey }).select("reference"); // tapped twice
+    if (!twin) throw err;
+    sent(twin);
+  }
+}));
 
 const paidOnDate = (value, now) => {
   if (!value) return now;

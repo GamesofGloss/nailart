@@ -89,7 +89,7 @@ export const JewelleryDetailModal = ({
               {/* Wishlist Floating Button */}
               {onToggleWishlist && (
                 <button
-                  onClick={() => onToggleWishlist(product.id || product.customId)}
+                  onClick={() => onToggleWishlist(product, "jewellery")}
                   className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md shadow-md transition-all ${
                     isWishlisted
                       ? "bg-rose-500 text-white"

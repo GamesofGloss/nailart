@@ -14,7 +14,7 @@ export async function GET() {
     const lists = await Promise.all(["shop", "jewellery"].map(async (page) =>
       (await fetchItems(page, WAIT_MS)).map((item) => entry(itemPath(page, item), item.updatedAt))
     ));
-    const urls = [...Object.values(PAGES).map((page) => entry(page.path)), ...lists.flat()];
+    const urls = [...Object.values(PAGES).filter((page) => !page.isPersonal).map((page) => entry(page.path)), ...lists.flat()];
     return new Response(
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`,
       {

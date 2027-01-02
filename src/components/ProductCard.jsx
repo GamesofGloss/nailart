@@ -45,9 +45,10 @@ export const ProductCard = ({
   const openDetails = () => onQuickView?.(product);
 
   return (
-    <article className="product-card">
+    <article className={`product-card ${isReady ? "is-premade" : ""}`}>
       <div className="product-photo" onClick={openDetails}>
         <Photo src={product.image} alt={product.name} loading="lazy" />
+        {isReady && <span className="ready-tag is-corner"><Zap />Pre-made nail set</span>}
         {product.badge && <span className="product-badge">{product.badge}</span>}
         <button
           type="button"
@@ -56,13 +57,12 @@ export const ProductCard = ({
           aria-pressed={isWishlisted}
           onClick={(e) => {
             e.stopPropagation();
-            onToggleWishlist?.(product.id);
+            onToggleWishlist?.(product);
           }}
         >
           <Heart />
         </button>
         <div className="product-tags">
-          {isReady && <span className="ready-tag"><Zap />Ready-made</span>}
           <span className="product-shape">{comesIn}</span>
         </div>
       </div>

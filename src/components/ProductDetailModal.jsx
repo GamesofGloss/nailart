@@ -10,6 +10,7 @@ import {
   Zap
 } from "lucide-react";
 import { BRAND_CONFIG } from "../config/brandConfig.js";
+import { SizingPhotos } from "./SizingPhotos.jsx";
 import { closestSet, readySets } from "../../server/utils/readyMade.js";
 import { NailShapeIcon } from "./NailShapeIcon.jsx";
 import { ProductReviews } from "./ProductReviews.jsx";
@@ -199,7 +200,7 @@ export const ProductDetailModal = ({
                 {(isReady || fixed.length > 0) && (
                   <div className="fixed-options">
                     {isReady && (
-                      <p><b className="ready-tag"><Zap />Ready-made</b>{fixed.length === options.length ? "Already made, so it comes exactly like this." : "Already made. Pick from the ones we have."}</p>
+                      <p><b className="ready-tag"><Zap />Pre-made nail set</b>{fixed.length === options.length ? "Already made, so it comes exactly like this." : "Already made. Pick from the ones we have."}</p>
                     )}
                     {fixed.length > 0 && <dl>
                       {fixed.map(({ id, label, value }) => (
@@ -300,9 +301,9 @@ export const ProductDetailModal = ({
                       ))}
                     </div>
                     {selectedSize === "Custom" && (
-                      <p className="text-[11px] text-[#5A5255] mt-1.5 italic">
-                        ✨ Enter or reuse your thumb-to-pinky widths at checkout.
-                      </p>
+                      <SizingPhotos>
+                        <b>Send both photos on WhatsApp.</b> When you tap checkout, WhatsApp opens with your order. Add the photos in that chat. They are not uploaded to this website.
+                      </SizingPhotos>
                     )}
                   </div>
                 )}

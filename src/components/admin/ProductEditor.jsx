@@ -260,10 +260,10 @@ const NailOptions = ({ form, onChange }) => {
   return (
     <section id="edit-options">
       <h2>Shapes and sizes</h2>
-      <Segments label="How this set is sold" value={isReady ? "ready" : "choose"} options={[["choose", "Made to order"], ["ready", "Ready-made"]]} onChange={switchTo} />
+      <Segments label="How this set is sold" value={isReady ? "ready" : "choose"} options={[["choose", "Made to order"], ["ready", "Pre-made"]]} onChange={switchTo} />
       <p className="quiet">
         {isReady
-          ? "For sets you've already made. Turn on every shape, length and size you have. Customers see a \"Ready-made\" tag."
+          ? "For sets you've already made. Turn on every shape, length and size you have. Customers see a \"Pre-made nail set\" tag."
           : "For sets you make after someone orders. Tap to turn an option on or off. The default is already picked when a customer opens this set."}
       </p>
       {NAIL_OPTIONS.map((option) => (
@@ -334,7 +334,7 @@ const CustomerPreview = ({ kind, form: draft, onClose, form = matchOptions(draft
       )}
     </p>
     <p>{form.longDescription || form.shortDescription || "Your description will appear here."}</p>
-    {kind === "nails" && form.readySets.length > 0 && <p><b>Ready-made.</b> Customers can only order what you have:</p>}
+    {kind === "nails" && form.readySets.length > 0 && <p><b>Pre-made nail set.</b> Customers can only order what you have:</p>}
     {kind === "nails" ? (
       NAIL_OPTIONS.map((option) => (
         <div key={option.list} className="preview-options">

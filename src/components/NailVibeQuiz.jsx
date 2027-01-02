@@ -183,7 +183,7 @@ export const NailVibeQuiz = ({ products: startProducts, siteSettings, onSelectPr
                 <span><Sparkles />{matchLabel(best)}</span>
               </button>
               <div>
-                {isReadyMade(best.product) && <span className="ready-tag"><Zap />Ready-made</span>}
+                {isReadyMade(best.product) && <span className="ready-tag"><Zap />Pre-made nail set</span>}
                 <h3>{best.product.name}</h3>
                 <p className="product-price"><b>₹{best.product.price}</b>{best.product.originalPrice > best.product.price && <s>₹{best.product.originalPrice}</s>}</p>
                 {best.reasons.length > 0 && <ul>{best.reasons.slice(0, 4).map((reason) => <li key={reason}><Check />{reason}</li>)}</ul>}
@@ -212,7 +212,7 @@ export const NailVibeQuiz = ({ products: startProducts, siteSettings, onSelectPr
                       <button type="button" onClick={() => onSelectProduct(inHerStyle(product))}>
                         <Photo src={product.image} alt="" />
                         {fit >= 0.6 && !isOpen && <small>{matchLabel({ fit })}</small>}
-                        {isReadyMade(product) && <span className="ready-tag"><Zap />Ready-made</span>}
+                        {isReadyMade(product) && <span className="ready-tag"><Zap />Pre-made nail set</span>}
                         <b>{product.name}</b>
                       </button>
                       <p>{reasons[0] || "Something a little different"}</p>

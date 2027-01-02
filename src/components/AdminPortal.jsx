@@ -151,6 +151,7 @@ const Dashboard = ({ siteSettings, onUpdateSiteSettings, onViewProduct, onViewJe
             onShowProducts={(kind) => goTo("products", { ...NO_FILTERS, kind })}
             onShowSpins={() => goTo("spins")}
             onShowReviews={() => goTo("reviews")}
+            onShowOrders={() => goTo("orders")}
             onShowAbout={() => setTab("about")}
             onAdd={(kind) => setEditor({ kind })}
             onShowEnding={() => {

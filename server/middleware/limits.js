@@ -35,6 +35,12 @@ export const reviewLimiter = limiter({
   message: { success: false, message: "Lots of reviews are coming from your network. Please try again in an hour." }
 });
 
+export const customOrderLimiter = limiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 15,
+  message: { success: false, message: "Lots of requests are coming from your network. Please try again in an hour, or message us on WhatsApp." }
+});
+
 export const orderPreviewLimiter = limiter({
   windowMs: 60 * 60 * 1000,
   limit: 100,

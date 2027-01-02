@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Ban, CalendarDays, Check, ChevronDown, ChevronRight, Clock3, Package, Plus, RefreshCw, Search, Sparkles, Wallet, X } from "lucide-react";
+import { ArrowRight, Ban, CalendarDays, Check, ChevronDown, ChevronRight, Clock3, MessageCircle, Package, Plus, RefreshCw, Search, Sparkles, Wallet, X } from "lucide-react";
 import { getOrderPhoto, listOrders, updateOrder } from "../../services/api.js";
 import { ORDER_LABELS, displayOrderDate, formatWidths, shopDate } from "../../utils/orderDetails.js";
+import { createWhatsAppUrl } from "../../utils/whatsapp.js";
 import { ConfirmSheet, Segments, Sheet, Stat } from "./AdminUi.jsx";
 import { NewOrderSheet } from "./NewOrderSheet.jsx";
 import { SaleThumb } from "./SaleThumb.jsx";
@@ -95,7 +96,7 @@ function OrderPhoto({ reference, index, label }) {
 function OrderContents({ order, photoOf }) {
   return (
     <section className="order-panel">
-      <h3>What they ordered</h3>
+      <h3>{order.items.length ? "What they ordered" : "What they want"}</h3>
       {order.items.map((item, index) => (
         <div className="order-line" key={index}>
           <OrderThumb order={{ kind: item.type === "jewellery" ? "jewellery" : order.kind, items: [item] }} photoOf={photoOf} />
@@ -225,6 +226,13 @@ function OrderSheet({ order, photoOf, fail, onClose, onSaved }) {
             </section>}
             {!due && order.paidAt && <div className="order-paid"><Check /><span><b>{money(order.total ?? 0)} {order.refundedAt ? "refunded" : "received"}</b><small>{recordDate(order.refundedAt || order.paidAt)}</small></span></div>}
 
+            {order.brief?.phone && <section className="order-panel">
+              <h3>Sent from your website</h3>
+              <p>{order.customer} · +91 {order.brief.phone}</p>
+              {order.brief.size === "Custom" && !order.brief.measurements && <p>They chose a custom size. Ask for their 2 sizing photos on WhatsApp if they haven't come yet.</p>}
+              <a className="btn small" target="_blank" rel="noopener noreferrer"
+                href={createWhatsAppUrl(`Hi ${order.customer}! It's Games of Gloss, about your custom nail set request ${order.reference}.`, `91${order.brief.phone}`)}><MessageCircle />Message on WhatsApp</a>
+            </section>}
             <OrderContents order={order} photoOf={photoOf} />
             {order.photos?.length > 0 && <section className="order-panel">
               <h3>Customer's photos</h3>
@@ -380,7 +388,7 @@ export function AdminOrders({ items, fail, notify }) {
   const toCollect = orders.filter(paymentDue).reduce((sum, order) => sum + (order.total ?? 0), 0);
   const words = search.trim().toLowerCase();
   const visible = orders.filter((order) =>
-    `${order.customer || ""} ${order.reference} ${order.items.map((item) => item.name).join(" ")}`.toLowerCase().includes(words) &&
+    `${order.customer || ""} ${order.brief?.phone || ""} ${order.reference} ${order.items.map((item) => item.name).join(" ")}`.toLowerCase().includes(words) &&
     (!active || tests[filter](order)));
   if (active) {
     visible.sort((a, b) => (nextDeadline(a)?.date || "9999").localeCompare(nextDeadline(b)?.date || "9999") || a.createdAt.localeCompare(b.createdAt));
@@ -418,7 +426,7 @@ export function AdminOrders({ items, fail, notify }) {
       {loading && !orders.length && <div className="order-group" role="status" aria-label="Loading orders">{[1, 2, 3].map((n) => <div key={n} className="skeleton-row order-skeleton" />)}</div>}
       {!loading && !error && !visible.length && (
         <div className="empty">
-          <p>{words || filter !== "all" ? "No orders match that." : active ? "No open orders. New sales you add will show up here." : `No ${mode} orders yet.`}</p>
+          <p>{words || filter !== "all" ? "No orders match that." : active ? "No open orders. New sales you add and custom requests from your website show up here." : `No ${mode} orders yet.`}</p>
           {words || filter !== "all" ? <button type="button" className="btn soft" onClick={() => { setSearch(""); setFilter("all"); }}>Show all</button>
             : active && <button type="button" className="btn" onClick={() => setCreating(true)}><Plus />New sale</button>}
         </div>

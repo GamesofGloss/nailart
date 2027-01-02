@@ -16,7 +16,9 @@ export const CartDrawer = ({
   if (!isOpen) return null;
 
   const totalQuantity = cartItems.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
-  const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
+  const canOrder = cartItems.filter((item) => !item.soldOut);
+  const soldOutCount = cartItems.length - canOrder.length;
+  const subtotal = canOrder.reduce((acc, item) => acc + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
   const freeShippingThreshold = BRAND_CONFIG.freeShippingThreshold;
   const progressPercent = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
   const amountNeeded = freeShippingThreshold - subtotal;
@@ -93,7 +95,7 @@ export const CartDrawer = ({
             </div>
           ) : (
             cartItems.map((item, idx) => (
-              <div key={`${item.id}-${idx}`} className="py-4 flex gap-4 items-center">
+              <div key={`${item.id}-${idx}`} className={`bag-item py-4 flex gap-4 items-center ${item.soldOut ? "is-sold-out" : ""}`}>
                 <Photo
                   src={item.image}
                   alt={item.name}
@@ -121,7 +123,12 @@ export const CartDrawer = ({
                       : `${item.selectedShape || item.shape || "Almond"} • ${item.selectedLength || item.defaultLength || "Medium"} • Size: ${item.selectedSize || "M"}`}
                   </div>
 
-                  <div className="flex items-center justify-between">
+                  {item.soldOut ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="sold-out-tag">{item.soldOut}</span>
+                      <button type="button" className="bag-remove" onClick={() => onRemoveItem(idx)}>Remove</button>
+                    </div>
+                  ) : <div className="flex items-center justify-between">
                     <span className="font-extrabold text-sm text-[#64263C]">
                       ₹{(Number(item.price) || 0) * (Number(item.quantity) || 1)}
                     </span>
@@ -144,7 +151,7 @@ export const CartDrawer = ({
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
-                  </div>
+                  </div>}
                 </div>
               </div>
             ))
@@ -154,6 +161,11 @@ export const CartDrawer = ({
         {/* Footer Checkout */}
         {cartItems.length > 0 && (
           <div className="p-5 border-t border-pink-200 bg-white/90 space-y-3 max-h-[56%] overflow-y-auto shrink-0">
+            {soldOutCount > 0 && (
+              <p className="bag-notice" role="status">
+                {canOrder.length ? `${soldOutCount} out-of-stock ${soldOutCount === 1 ? "item isn't" : "items aren't"} in your total or your order.` : "Everything in your bag is out of stock, so there's nothing to order right now."}
+              </p>
+            )}
             <div className="flex items-center justify-between text-sm">
               <span className="text-[#5A5255]">Subtotal</span>
               <span className="font-bold text-lg text-[#64263C]">₹{subtotal}</span>
@@ -164,7 +176,7 @@ export const CartDrawer = ({
               <span className="font-bold text-emerald-700">FREE</span>
             </div>
 
-            <CartCheckout cartItems={cartItems} />
+            {canOrder.length > 0 && <CartCheckout cartItems={canOrder} />}
 
             <div className="flex items-center justify-between pt-1">
               <button

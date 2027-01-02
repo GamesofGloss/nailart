@@ -21,7 +21,8 @@ import { fetchJewelleryFromDb, fetchSiteSettings } from "./services/api.js";
 import { PAGES, itemPath, itemTitle } from "./utils/pages.js";
 import { usePlace } from "./utils/usePlace.js";
 import { findBySlug, withSlugs } from "../server/utils/slugs.js";
-import { fetchPrices, withPrices } from "./utils/bag.js";
+import { fetchCatalog, freshBag, freshWishlist, isSameWish, readWishlist, toWish } from "./utils/bag.js";
+import { WishlistPage } from "./components/WishlistPage.jsx";
 import { UpdateNotice } from "./components/UpdateNotice.jsx";
 import { TabBar } from "./components/TabBar.jsx";
 import { sparkle } from "./utils/sparkles.js";
@@ -98,11 +99,12 @@ export function App() {
   const [wishlist, setWishlist] = useState(() => {
     try {
       const saved = localStorage.getItem("gog_wishlist");
-      return saved ? JSON.parse(saved) : [];
+      return readWishlist(saved ? JSON.parse(saved) : [], storedProducts);
     } catch {
       return [];
     }
   });
+  const wishedIds = (type) => wishlist.filter((wish) => !wish.type || wish.type === type).map((wish) => wish.id);
 
   // Toast feedback
   const [toast, setToast] = useState(null);
@@ -111,6 +113,7 @@ export function App() {
   // Scroll to Top visibility
 
   const cartRef = useRef(cart);
+  const wishlistRef = useRef(wishlist);
   useEffect(() => {
     cartRef.current = cart;
     try {
@@ -129,6 +132,7 @@ export function App() {
   }, [cart]);
 
   useEffect(() => {
+    wishlistRef.current = wishlist;
     try {
       localStorage.setItem("gog_wishlist", JSON.stringify(wishlist));
     } catch (err) {
@@ -252,17 +256,21 @@ export function App() {
     else document.title = openItem ? itemTitle(page, openItem) : PAGES[activeTab].title;
   }, [isAdmin, openItem, page, activeTab]);
 
-  // The bag remembers prices from when things were added, so check them on arrival and each time it opens
+  // The bag and wishlist remember things as they were when added, so check them on arrival and each time they open
+  const isWishlistOpen = activeTab === "wishlist";
   useEffect(() => {
-    if (!cartRef.current.length) return;
-    fetchPrices()
-      .then((prices) => {
-        if (withPrices(cartRef.current, prices) === cartRef.current) return;
-        setCart((prev) => withPrices(prev, prices));
-        showToast("Prices in your bag were updated");
+    if (!cartRef.current.length && !wishlistRef.current.length) return;
+    fetchCatalog()
+      .then((catalog) => {
+        const old = cartRef.current;
+        const bag = freshBag(old, catalog);
+        setCart((prev) => freshBag(prev, catalog));
+        setWishlist((prev) => freshWishlist(prev, catalog));
+        if (bag.some((item, i) => item.soldOut && !old[i].soldOut)) showToast("Something in your bag is out of stock");
+        else if (bag.some((item, i) => item.price !== old[i].price)) showToast("Prices in your bag were updated");
       })
-      .catch((err) => console.warn("Could not check bag prices:", err.message));
-  }, [cartDrawerOpen]);
+      .catch((err) => console.warn("Could not check the bag and wishlist:", err.message));
+  }, [cartDrawerOpen, isWishlistOpen]);
 
   // Cart Handlers
   const handleAddToCart = (productWithCustomizations, openBag = false) => {
@@ -334,17 +342,20 @@ export function App() {
   };
 
   // Wishlist Handler
-  const handleToggleWishlist = (productId) => {
-    setWishlist((prev) => {
-      if (prev.includes(productId)) {
-        showToast("Removed from your wishlist");
-        return prev.filter((id) => id !== productId);
-      } else {
-        sparkle();
-        showToast("Saved to your wishlist! 💖");
-        return [...prev, productId];
-      }
-    });
+  const handleToggleWishlist = (product, type = "nails") => {
+    const { id } = toWish(product, type);
+    if (wishlist.some((wish) => isSameWish(wish, id, type))) {
+      showToast("Removed from your wishlist");
+      setWishlist((prev) => prev.filter((wish) => !isSameWish(wish, id, type)));
+    } else {
+      sparkle();
+      showToast("Saved! Tap the heart at the top to see your wishlist");
+      setWishlist((prev) => [toWish(product, type), ...prev]);
+    }
+  };
+  const goToTop = (tab) => {
+    handleTabChange(tab);
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   // Collection Select -> Opens Shop pre-filtered
@@ -381,6 +392,7 @@ export function App() {
           activeTab={activeTab}
           setActiveTab={handleTabChange}
           cartCount={totalCartCount}
+          wishlistCount={wishlist.length}
           onOpenCart={() => setCartDrawerOpen(true)}
           onOpenQuiz={() => setQuizModalOpen(true)}
           onOpenSizing={() => setSizingModalOpen(true)}
@@ -393,7 +405,7 @@ export function App() {
           <HomePage
             siteSettings={siteSettings}
             products={products}
-            wishlist={wishlist}
+            wishlist={wishedIds("nails")}
             onOpenQuiz={() => setQuizModalOpen(true)}
             onOpenCustomOrder={() => setCustomOrderModalOpen(true)}
             onExploreShop={() => {
@@ -413,7 +425,7 @@ export function App() {
             initialCollectionFilter={shopCategoryFilter}
             onQuickView={showProduct}
             onAddToCart={handleAddToCart}
-            wishlist={wishlist}
+            wishlist={wishedIds("nails")}
             onToggleWishlist={handleToggleWishlist}
             onOpenQuiz={() => setQuizModalOpen(true)}
           />
@@ -423,8 +435,21 @@ export function App() {
           <JewelleryPage
             onQuickView={showJewellery}
             onAddToCart={handleAddToCart}
-            wishlist={wishlist}
+            wishlist={wishedIds("jewellery")}
             onToggleWishlist={handleToggleWishlist}
+          />
+        )}
+
+        {activeTab === "wishlist" && (
+          <WishlistPage
+            wishlist={wishlist}
+            onOpen={(wish) => (wish.type === "jewellery" ? showJewellery : showProduct)(wish)}
+            onAddToCart={handleAddToCart}
+            onRemove={(wish) => {
+              setWishlist((prev) => prev.filter((other) => other !== wish));
+              showToast("Removed from your wishlist");
+            }}
+            onGo={goToTop}
           />
         )}
 
@@ -563,7 +588,7 @@ export function App() {
           product={openItem}
           onClose={handleCloseItem}
           onAddToCart={handleAddToCart}
-          wishlist={wishlist}
+          wishlist={wishedIds("jewellery")}
           onToggleWishlist={handleToggleWishlist}
         />
       )}

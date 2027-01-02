@@ -18,6 +18,14 @@ export const readySets = (product) => {
 
 export const isReadyMade = (product) => readySets(product).length > 0;
 
+/** Whether a nail set still comes in this shape, length and size. Anything left out counts as the usual one. */
+export const isOffered = (product, picked) => {
+  const set = Object.fromEntries(PARTS.map(([part, , usual]) => [part, picked[part] || product[usual]]));
+  const sets = readySets(product);
+  if (sets.length) return sets.some((made) => isSameSet(made, set));
+  return PARTS.every(([part, list, usual]) => !product[list]?.length || set[part] === product[usual] || product[list].includes(set[part]));
+};
+
 /** The one that's closest to what she asked for. Earlier parts of `wanted` count more: put the one she just tapped first. */
 export const closestSet = (sets, wanted) => {
   const keys = Object.keys(wanted);

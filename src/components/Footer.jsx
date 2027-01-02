@@ -82,6 +82,11 @@ export const Footer = ({ setActiveTab, onOpenQuiz, onOpenSizing, onOpenCustomOrd
                 </PageLink>
               </li>
               <li>
+                <PageLink to={PAGES.wishlist.path} onGo={goTo("wishlist")} className="hover:text-[#F3B6CB] transition-colors">
+                  My Wishlist
+                </PageLink>
+              </li>
+              <li>
                 <button
                   onClick={onOpenQuiz}
                   className="hover:text-[#F3B6CB] transition-colors flex items-center gap-1 font-bold text-[#F3B6CB]"

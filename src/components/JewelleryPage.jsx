@@ -302,7 +302,7 @@ export const JewelleryPage = ({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onToggleWishlist(itemId);
+                            onToggleWishlist(item, "jewellery");
                           }}
                           className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md shadow-sm transition-all ${
                             isWishlisted

@@ -32,6 +32,13 @@ export const PAGES = {
     description: "Meet Games of Gloss: handcrafted press-on nails, statement jewellery and little luxuries, made with love in India.",
     image: LOGO
   },
+  wishlist: {
+    path: "/wishlist",
+    title: "My Wishlist | Games of Gloss",
+    description: "The nail sets and jewellery you've saved at Games of Gloss.",
+    image: LOGO,
+    isPersonal: true // different for everyone, so Google is asked to leave it out
+  },
   contact: {
     path: "/contact",
     title: "Contact Us | Games of Gloss",
@@ -115,6 +122,7 @@ export const pageHead = (page, item) => {
   return `
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
+    ${about.isPersonal ? '<meta name="robots" content="noindex" />' : ""}
     <link rel="canonical" href="${escapeHtml(url)}" />
     <meta property="og:site_name" content="Games of Gloss" />
     <meta property="og:type" content="${item ? "product" : "website"}" />

@@ -699,6 +699,7 @@ const orderRequest = async (path, { method = "GET", body, admin = false } = {}) 
 };
 
 export const previewOrder = (body) => orderRequest("/preview", { method: "POST", body });
+export const sendCustomOrder = (body) => orderRequest("/custom", { method: "POST", body });
 export const createAdminOrder = (body) => orderRequest("/admin", { method: "POST", admin: true, body });
 export const fetchMonthlySales = (month) => orderRequest(`/admin/sales?month=${encodeURIComponent(month)}`, { admin: true });
 export const fetchSalesPayments = (month) =>

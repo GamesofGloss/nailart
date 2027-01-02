@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, ChevronRight, Clock, EyeOff, Gem, Heart, MessageCircleHeart, Package, Plus, Settings, Ticket, Users } from "lucide-react";
-import { checkSpinCoupon, fetchReviewsAdmin, fetchSpinLeadsAdmin } from "../../services/api.js";
+import { ArrowRight, CheckCircle2, ChevronRight, Clock, EyeOff, Gem, Heart, MessageCircleHeart, Package, Palette, Plus, Settings, Ticket, Users } from "lucide-react";
+import { checkSpinCoupon, fetchReviewsAdmin, fetchSpinLeadsAdmin, listOrders } from "../../services/api.js";
 import { Photo, Stat, isLive, itemId, rupees } from "./AdminUi.jsx";
 import { SpinTicket, SpinSheet, endsSoon } from "./AdminSpins.jsx";
 
@@ -30,6 +30,7 @@ export const AdminToday = ({
   onShowEnding,
   onShowSpins,
   onShowReviews,
+  onShowOrders,
   onShowAbout,
   onShowProducts
 }) => {
@@ -40,6 +41,7 @@ export const AdminToday = ({
   const [spins, setSpins] = useState(null); // { ending, latest }
   const [spinsError, setSpinsError] = useState("");
   const [newReviews, setNewReviews] = useState(0);
+  const [requests, setRequests] = useState(0);
 
   const loadSpins = useCallback(async () => {
     try {
@@ -65,6 +67,7 @@ export const AdminToday = ({
 
   useEffect(() => {
     fetchReviewsAdmin("pending").then(({ counts }) => setNewReviews(counts.pending)).catch(() => {}); // the Reviews screen shows any error
+    listOrders("active").then(({ orders }) => setRequests(orders.filter((order) => order.status === "needs_quote").length)).catch(() => {}); // and Orders does too
   }, []);
 
   const handleCheck = async (e) => {
@@ -137,6 +140,16 @@ export const AdminToday = ({
             </div>
           )}
           {!isReady && !spinsError && catalog.status !== "error" && <div className="skeleton-row" />}
+          {requests > 0 && (
+            <button type="button" className="row" onClick={onShowOrders}>
+              <span className="dot warn"><Palette /></span>
+              <span>
+                <b>{requests} custom {requests === 1 ? "order needs" : "orders need"} a price</b>
+                <small>Read the request and send a quote</small>
+              </span>
+              <ChevronRight />
+            </button>
+          )}
           {newReviews > 0 && (
             <button type="button" className="row" onClick={onShowReviews}>
               <span className="dot"><MessageCircleHeart /></span>
@@ -167,7 +180,7 @@ export const AdminToday = ({
               <ChevronRight />
             </button>
           )}
-          {isReady && !spins.ending && !hidden && !newReviews && (
+          {isReady && !spins.ending && !hidden && !newReviews && !requests && (
             <div className="row">
               <span className="dot good"><CheckCircle2 /></span>
               <span>

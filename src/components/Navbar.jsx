@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Sparkles, ShoppingBag, Menu, X, Ruler } from "lucide-react";
+import { Heart, Sparkles, ShoppingBag, Menu, X, Ruler } from "lucide-react";
 import { AnnouncementBar } from "./AnnouncementBar.jsx";
 import { PageLink } from "./PageLink.jsx";
 import { PAGES } from "../utils/pages.js";
@@ -12,6 +12,7 @@ export const Navbar = ({
   activeTab,
   setActiveTab,
   cartCount,
+  wishlistCount = 0,
   onOpenCart,
   onOpenQuiz,
   onOpenSizing
@@ -106,10 +107,25 @@ export const Navbar = ({
               <span className="whitespace-nowrap">Find My Vibe</span>
             </button>
 
+            <PageLink
+              to={PAGES.wishlist.path}
+              onGo={() => handleNavClick("wishlist")}
+              className="relative p-2.5 rounded-full bg-white/80 hover:bg-pink-100 text-[#64263C] border border-pink-200 transition-all shadow-sm shrink-0"
+              aria-label={`My wishlist, ${wishlistCount} saved`}
+              aria-current={activeTab === "wishlist" ? "page" : undefined}
+            >
+              <Heart className={`w-5 h-5 ${wishlistCount ? "fill-[#F3B6CB]" : ""}`} />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#64263C] text-white text-[10px] font-bold flex items-center justify-center">
+                  {wishlistCount}
+                </span>
+              )}
+            </PageLink>
+
             {/* Shopping Bag Drawer Button */}
             <button
               onClick={onOpenCart}
-              className="relative p-2.5 rounded-full bg-white/80 hover:bg-pink-100 text-[#64263C] border border-pink-200 transition-all shadow-sm shrink-0"
+              className="header-bag relative p-2.5 rounded-full bg-white/80 hover:bg-pink-100 text-[#64263C] border border-pink-200 transition-all shadow-sm shrink-0"
               aria-label="Shopping Bag"
             >
               <ShoppingBag className="w-5 h-5" />
@@ -125,7 +141,7 @@ export const Navbar = ({
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
           <div className="lg:hidden bg-[#FFF9F5] border-t border-pink-200 px-6 py-6 space-y-4 shadow-xl animate-fade-in">
-            {navItems.map((item) => (
+            {[...navItems.slice(0, 3), { id: "wishlist", label: `My Wishlist${wishlistCount ? ` (${wishlistCount})` : ""}` }, ...navItems.slice(3)].map((item) => (
               <NavItem
                 key={item.id}
                 id={item.id}

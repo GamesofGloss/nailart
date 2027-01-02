@@ -102,13 +102,13 @@
 .product-card { display: flex; flex-direction: column; min-width: 0; border-radius: 22px; background: #fff; overflow: hidden; box-shadow: 0 14px 30px -22px rgb(100 38 60 / 0.6); }
 .product-photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--satin); cursor: pointer; }
 .product-photo img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.6s; }
-.product-badge { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 66px); padding: 5px 10px; border-radius: 99px; background: var(--wine); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25; }
-.love { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / 0.88); color: var(--wine); }
+.product-badge { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 20px); padding: 5px 10px; border-radius: 99px; background: var(--wine); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25; }
+.love { position: absolute; bottom: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / 0.88); color: var(--wine); }
 .love svg { width: 21px; height: 21px; }
 .love[aria-pressed="true"] { color: #d12f62; }
 .love[aria-pressed="true"] svg { fill: currentColor; animation: heart 0.45s; }
 @keyframes heart { 40% { scale: 1.45; } 70% { scale: 0.9; } }
-.product-tags { position: absolute; left: 10px; right: 10px; bottom: 10px; display: grid; justify-items: start; gap: 5px; }
+.product-tags { position: absolute; left: 10px; right: 58px; bottom: 10px; display: grid; justify-items: start; gap: 5px; }
 .ready-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 7px; border-radius: 99px; background: linear-gradient(120deg, #f6e5c3, #dfbd80); color: #4e1c2e; font-size: 0.75rem; font-weight: 700; line-height: 1.25; }
 .vibe-best .ready-tag { align-self: start; margin-bottom: 8px; }
 .vibe-more .ready-tag { margin: 9px 12px 0; }
@@ -553,3 +553,100 @@
   .fixed-options dl { grid-auto-flow: row; }
   .fixed-options dl > div { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
 }
+
+/* Pre-made tag sits in the top corner, so the badge drops below it */
+.ready-tag.is-corner { position: absolute; top: 10px; right: 10px; box-shadow: 0 4px 12px -5px rgb(53 15 30 / 0.7); white-space: nowrap; }
+.is-premade .product-badge { top: 44px; }
+
+/* Out of stock, in the bag and the wishlist */
+.sold-out-tag { display: inline-block; padding: 5px 11px; border-radius: 99px; background: #4a3c42; color: #fff; font-size: 0.8rem; font-weight: 700; line-height: 1.25; }
+.bag-item { border-width: 0; }
+.bag-item + .bag-item { border-top: 1px solid #f7d5e0; }
+.bag-item.is-sold-out img { filter: grayscale(1); opacity: 0.55; }
+.bag-remove { min-height: 44px; padding: 0 8px; font-size: 0.9rem; font-weight: 700; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; }
+.bag-notice { padding: 10px 14px; border-radius: 12px; background: #f1e9ec; color: #4a3c42; font-size: 0.9rem; font-weight: 600; }
+
+/* Small phones already have the bag in the bottom bar */
+@media (max-width: 479px) { .header-bag { display: none; } }
+@media (max-width: 374px) {
+  .product-card .glam-btn, .wish-words .glam-btn { padding: 0 6px; font-size: 0.85rem; line-height: 1.15; white-space: normal; }
+  .wish-words .glam-btn svg { display: none; }
+  .site-header .brand-logo-text { font-size: 0.9rem; letter-spacing: 0.02em; }
+  .site-header .brand-logo-hand { width: 36px; height: 36px; }
+  .site-header .container-custom { padding-inline: 10px; }
+}
+
+/* Wishlist */
+.wishlist-page { padding: 28px 0 56px; min-height: 60vh; }
+.wishlist-page h1 { font: 700 clamp(2rem, 8.4vw, 2.5rem)/1.08 var(--font-serif); color: var(--wine); }
+.wishlist-page header p { margin: 6px 0 20px; }
+.wishlist-page ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.wishlist-page li { display: flex; flex-direction: column; border-radius: 22px; background: #fff; overflow: hidden; box-shadow: 0 14px 30px -22px rgb(100 38 60 / 0.6); }
+.wish-photo { position: relative; display: grid; place-items: center; aspect-ratio: 1; background: var(--satin); color: var(--wine); cursor: pointer; }
+.wish-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wish-photo > svg { width: 40px; height: 40px; }
+.wish-photo :is(.sold-out-tag, .ready-tag) { position: absolute; left: 10px; bottom: 10px; }
+.wish-photo button { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / 0.9); color: var(--wine); }
+.wish-photo button svg { width: 20px; height: 20px; }
+.is-sold-out .wish-photo { cursor: default; }
+.is-sold-out .wish-photo img { filter: grayscale(1); opacity: 0.6; }
+.wish-words { display: flex; flex-direction: column; flex: 1; padding: 12px; }
+.wish-words h2 { font: 700 1.1rem/1.2 var(--font-serif); color: var(--wine); overflow-wrap: break-word; }
+.wish-words p { margin: 4px 0 12px; font-size: 1.15rem; font-weight: 800; color: var(--wine); }
+.is-sold-out .wish-words p { color: #6d5760; text-decoration: line-through; }
+.wish-words small { font-size: 0.9rem; line-height: 1.4; }
+.wish-words .glam-btn { margin-top: auto; min-height: 46px; padding: 0 8px; font-size: 0.9rem; }
+.wishlist-empty { display: grid; justify-items: center; gap: 14px; max-width: 360px; margin: 24px auto; text-align: center; }
+.wishlist-empty > span { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--satin); color: var(--wine); }
+.wishlist-empty svg { width: 36px; height: 36px; }
+.wishlist-empty .glam-btn { width: 100%; }
+@media (min-width: 768px) { .wishlist-page ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1024px) { .wishlist-page ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* How to photograph your nails for a custom size */
+.sizing-photos { margin-top: 14px; padding: 16px; border: 1px solid #f3cfdc; border-radius: 18px; background: #fff; color: #4a3c42; font-size: 0.95rem; line-height: 1.5; text-align: left; }
+.sizing-photos h3 { margin-bottom: 4px; font: 700 1.2rem/1.25 var(--font-serif); color: var(--wine); }
+.sizing-photos ol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; padding: 0; list-style: none; }
+.sizing-photos li img { display: block; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 6px; border-radius: 12px; object-fit: cover; }
+.sizing-photos li b { color: var(--wine); font-size: 0.92rem; }
+.sizing-send { display: flex; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 12px; background: #e7f6ec; color: #17472b; }
+.sizing-photos.is-folded { margin-top: 0; padding: 0; border: 0; background: none; }
+.is-folded .sizing-send { margin-top: 0; font-size: 0.9rem; }
+.sizing-photos summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--wine); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.sizing-send svg { flex: 0 0 20px; height: 20px; margin-top: 2px; }
+.sizing-send b { display: block; }
+
+/* Custom order form */
+.custom-order { background: linear-gradient(#ffe9ef, #fff 320px); color: var(--ink); }
+.custom-order form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 26px 18px; }
+.custom-order header { padding-right: 44px; }
+.custom-order header svg { width: 26px; height: 26px; margin-bottom: 8px; color: var(--gold-ink); }
+.custom-order h2 { font: 700 1.9rem/1.12 var(--font-serif); color: var(--wine); text-wrap: balance; }
+.custom-order header p { margin-top: 8px; }
+.custom-order :is(h3, legend), .custom-order form > label { font: 700 1rem/1.35 var(--font-sans); color: var(--wine); }
+.custom-order .sizing-photos h3 { font: 700 1.2rem/1.25 var(--font-serif); }
+.custom-order form > label :is(input, textarea) { display: block; width: 100%; min-height: 50px; margin-top: 7px; padding: 12px 14px; border: 1.5px solid var(--rose); border-radius: 16px; background: #fff; color: var(--ink); font: 400 16px/1.4 var(--font-sans); }
+.custom-order form > label small { display: block; margin-top: 6px; font-size: 0.88rem; font-weight: 400; color: var(--ink); }
+.custom-order :is(input, textarea):focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.custom-order ::placeholder { color: #80656f; }
+.custom-choices { min-width: 0; margin: 0; padding: 0; border: 0; }
+.custom-choices > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.custom-choices button { min-height: 44px; padding: 0 15px; border: 1.5px solid var(--rose); border-radius: 14px; background: #fff; color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+.custom-choices button[aria-pressed="true"] { border-color: var(--wine); background: var(--wine); color: #fff; }
+.custom-choices.is-small button { min-width: 50px; }
+.custom-photos > p { margin: 3px 0 12px; font-size: 0.95rem; }
+.custom-photos > div { display: flex; gap: 12px; }
+.custom-photos > div > * { position: relative; flex: 0 1 96px; min-width: 0; aspect-ratio: 1; }
+.custom-photos img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; }
+.custom-photos label { display: grid; place-content: center; justify-items: center; gap: 5px; border: 2px dashed #c98aa0; border-radius: 18px; color: var(--wine); font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.custom-photos label:has(:focus-visible) { outline: 3px solid var(--gold); }
+.custom-photos button { position: absolute; top: -10px; right: -10px; width: 40px; height: 40px; padding: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--wine); color: #fff; }
+.custom-photos button svg { width: 100%; height: 100%; }
+.custom-website { position: absolute; left: -9999px; }
+.custom-order .error { font-weight: 700; color: #b01b45; }
+.custom-order .error:empty { display: none; }
+.custom-order .glam-btn:disabled { opacity: 0.65; }
+.custom-order form > .product-more { display: grid; place-items: center; margin-top: -12px; }
+.custom-done { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 40px 18px 24px; text-align: center; outline: 0; }
+.custom-done > svg { width: 52px; height: 52px; margin: 0 auto; color: #14714c; }
+@media (min-width: 640px) { .custom-order form, .custom-done { padding-inline: 34px; } }
